@@ -1957,11 +1957,11 @@ readonly partial struct BigNumber :
 
         if (exponent > 0)
         {
-            result *= (decimal)Math.Pow(10, exponent);
+            result *= (decimal)BigInteger.Pow(10, exponent);
         }
         else if (exponent < 0)
         {
-            result /= (decimal)Math.Pow(10, -exponent);
+            result /= (decimal)BigInteger.Pow(10, -exponent);
         }
 
         return result;

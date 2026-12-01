@@ -2619,14 +2619,14 @@ public readonly struct BinaryJsonNumber :
         {
             Kind.Byte => TOther.CreateChecked(ReadByte(this.binaryData)),
             Kind.Decimal => TOther.CreateChecked(ReadDecimal(this.binaryData)),
-            Kind.Double => TOther.CreateChecked(ReadDouble(this.binaryData)),
-            Kind.Half => TOther.CreateChecked(ReadHalf(this.binaryData)),
+            Kind.Double => FloatingPointConversionTo<TOther>.CreateChecked(ReadDouble(this.binaryData)),
+            Kind.Half => FloatingPointConversionTo<TOther>.CreateChecked(ReadHalf(this.binaryData)),
             Kind.Int16 => TOther.CreateChecked(ReadInt16(this.binaryData)),
             Kind.Int32 => TOther.CreateChecked(ReadInt32(this.binaryData)),
             Kind.Int64 => TOther.CreateChecked(ReadInt64(this.binaryData)),
             Kind.Int128 => TOther.CreateChecked(ReadInt128(this.binaryData)),
             Kind.SByte => TOther.CreateChecked(ReadSByte(this.binaryData)),
-            Kind.Single => TOther.CreateChecked(ReadSingle(this.binaryData)),
+            Kind.Single => FloatingPointConversionTo<TOther>.CreateChecked(ReadSingle(this.binaryData)),
             Kind.UInt16 => TOther.CreateChecked(ReadUInt16(this.binaryData)),
             Kind.UInt32 => TOther.CreateChecked(ReadUInt32(this.binaryData)),
             Kind.UInt64 => TOther.CreateChecked(ReadUInt64(this.binaryData)),
@@ -2648,14 +2648,14 @@ public readonly struct BinaryJsonNumber :
         {
             Kind.Byte => TOther.CreateSaturating(ReadByte(this.binaryData)),
             Kind.Decimal => TOther.CreateSaturating(ReadDecimal(this.binaryData)),
-            Kind.Double => TOther.CreateSaturating(ReadDouble(this.binaryData)),
-            Kind.Half => TOther.CreateSaturating(ReadHalf(this.binaryData)),
+            Kind.Double => FloatingPointConversionTo<TOther>.CreateSaturating(ReadDouble(this.binaryData)),
+            Kind.Half => FloatingPointConversionTo<TOther>.CreateSaturating(ReadHalf(this.binaryData)),
             Kind.Int16 => TOther.CreateSaturating(ReadInt16(this.binaryData)),
             Kind.Int32 => TOther.CreateSaturating(ReadInt32(this.binaryData)),
             Kind.Int64 => TOther.CreateSaturating(ReadInt64(this.binaryData)),
             Kind.Int128 => TOther.CreateSaturating(ReadInt128(this.binaryData)),
             Kind.SByte => TOther.CreateSaturating(ReadSByte(this.binaryData)),
-            Kind.Single => TOther.CreateSaturating(ReadSingle(this.binaryData)),
+            Kind.Single => FloatingPointConversionTo<TOther>.CreateSaturating(ReadSingle(this.binaryData)),
             Kind.UInt16 => TOther.CreateSaturating(ReadUInt16(this.binaryData)),
             Kind.UInt32 => TOther.CreateSaturating(ReadUInt32(this.binaryData)),
             Kind.UInt64 => TOther.CreateSaturating(ReadUInt64(this.binaryData)),
@@ -2677,14 +2677,14 @@ public readonly struct BinaryJsonNumber :
         {
             Kind.Byte => TOther.CreateTruncating(ReadByte(this.binaryData)),
             Kind.Decimal => TOther.CreateTruncating(ReadDecimal(this.binaryData)),
-            Kind.Double => TOther.CreateTruncating(ReadDouble(this.binaryData)),
-            Kind.Half => TOther.CreateTruncating(ReadHalf(this.binaryData)),
+            Kind.Double => FloatingPointConversionTo<TOther>.CreateTruncating(ReadDouble(this.binaryData)),
+            Kind.Half => FloatingPointConversionTo<TOther>.CreateTruncating(ReadHalf(this.binaryData)),
             Kind.Int16 => TOther.CreateTruncating(ReadInt16(this.binaryData)),
             Kind.Int32 => TOther.CreateTruncating(ReadInt32(this.binaryData)),
             Kind.Int64 => TOther.CreateTruncating(ReadInt64(this.binaryData)),
             Kind.Int128 => TOther.CreateTruncating(ReadInt128(this.binaryData)),
             Kind.SByte => TOther.CreateTruncating(ReadSByte(this.binaryData)),
-            Kind.Single => TOther.CreateTruncating(ReadSingle(this.binaryData)),
+            Kind.Single => FloatingPointConversionTo<TOther>.CreateTruncating(ReadSingle(this.binaryData)),
             Kind.UInt16 => TOther.CreateTruncating(ReadUInt16(this.binaryData)),
             Kind.UInt32 => TOther.CreateTruncating(ReadUInt32(this.binaryData)),
             Kind.UInt64 => TOther.CreateTruncating(ReadUInt64(this.binaryData)),
@@ -4059,8 +4059,8 @@ public readonly struct BinaryJsonNumber :
         public static bool TryFrom<TIn>(TIn value, [NotNullWhen(true)] out TOut result)
             where TIn : INumberBase<TIn>
         {
-            result = TOut.CreateTruncating(value);
-            TIn delta = TIn.Abs(TIn.CreateTruncating(result) - value);
+            result = FloatingPointConversionTo<TOut>.CreateTruncating(value);
+            TIn delta = TIn.Abs(FloatingPointConversionTo<TIn>.CreateTruncating(result) - value);
             return TIn.IsZero(delta);
         }
 
@@ -4085,6 +4085,82 @@ public readonly struct BinaryJsonNumber :
                 _ => throw new NotSupportedException(),
             };
         }
+    }
+
+    /// <summary>
+    /// Converts from floating point types, with the same result on every runtime when the result is a <see cref="decimal"/>.
+    /// </summary>
+    /// <typeparam name="TOut">The type of the result.</typeparam>
+    private static class FloatingPointConversionTo<TOut>
+        where TOut : INumberBase<TOut>
+    {
+        // 2^96, which is one more than decimal.MaxValue.
+        private const double DecimalRange = 79228162514264337593543950336.0;
+
+        public static TOut CreateChecked<TIn>(TIn value)
+            where TIn : INumberBase<TIn>
+        {
+            if (typeof(TOut) == typeof(decimal) && TryToDecimal(value, saturate: false, out decimal result))
+            {
+                return (TOut)(object)result;
+            }
+
+            return TOut.CreateChecked(value);
+        }
+
+        public static TOut CreateSaturating<TIn>(TIn value)
+            where TIn : INumberBase<TIn>
+        {
+            if (typeof(TOut) == typeof(decimal) && TryToDecimal(value, saturate: true, out decimal result))
+            {
+                return (TOut)(object)result;
+            }
+
+            return TOut.CreateSaturating(value);
+        }
+
+        public static TOut CreateTruncating<TIn>(TIn value)
+            where TIn : INumberBase<TIn>
+        {
+            if (typeof(TOut) == typeof(decimal) && TryToDecimal(value, saturate: true, out decimal result))
+            {
+                return (TOut)(object)result;
+            }
+
+            return TOut.CreateTruncating(value);
+        }
+
+        private static bool TryToDecimal<TIn>(TIn value, bool saturate, out decimal result)
+            where TIn : INumberBase<TIn>
+        {
+            if (typeof(TIn) == typeof(double))
+            {
+                double actualValue = (double)(object)value;
+                result = saturate && !IsInRange(actualValue) ? Saturate(actualValue) : DecimalConversion.FromDouble(actualValue);
+                return true;
+            }
+
+            if (typeof(TIn) == typeof(float))
+            {
+                float actualValue = (float)(object)value;
+                result = saturate && !IsInRange(actualValue) ? Saturate(actualValue) : DecimalConversion.FromSingle(actualValue);
+                return true;
+            }
+
+            if (typeof(TIn) == typeof(Half))
+            {
+                float actualValue = (float)(Half)(object)value;
+                result = saturate && !IsInRange(actualValue) ? Saturate(actualValue) : DecimalConversion.FromSingle(actualValue);
+                return true;
+            }
+
+            result = default;
+            return false;
+        }
+
+        private static bool IsInRange(double value) => value > -DecimalRange && value < DecimalRange;
+
+        private static decimal Saturate(double value) => double.IsNaN(value) ? decimal.Zero : value > 0 ? decimal.MaxValue : decimal.MinValue;
     }
 }
 #endif

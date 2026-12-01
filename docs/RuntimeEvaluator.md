@@ -243,9 +243,9 @@ over the instance's UTF-8 with no transcoding. The answers are tested against V8
 - `format: regex` asks whether the value is a pattern in the grammar of the `u` flag, of the edition the dialect
   reads patterns with, and allocates nothing. The format is the grammar alone: a pattern over one of the limits of
   size is valid, though a schema that held it as a `pattern` would be refused.
-- An instance string that holds the escape of half of a surrogate pair, such as `"\ud800"`, throws
-  `InvalidOperationException` when a pattern is matched against it, as `minLength` and `maxLength` do
-  ([#1021](https://github.com/corvus-dotnet/Corvus.JsonSchema/issues/1021)). The other ports refuse such a document
+- An instance string that holds the escape of half of a surrogate pair, such as `"\ud800"`, is not valid against a
+  `pattern`, whatever the pattern is, as it is not against `minLength` and `maxLength`. Nothing throws
+  ([#1021](https://github.com/corvus-dotnet/Corvus.JsonSchema/issues/1021)). Most other ports refuse such a document
   when they parse it. [Patterns across the ports](PatternConformance.md) lists this and the other known differences.
 - Each distinct pattern is compiled once in the life of the process for each edition, version of Unicode and
   timeout, when the first schema that holds it is compiled. Nothing of that runs when an instance is evaluated. What
@@ -266,8 +266,9 @@ once on a long run of `a` that ends in another character. A backreference keeps 
 So a match has a timeout. `JsonSchemaEvaluatorOptions.RegexMatchTimeout` sets it, and its default is
 `JsonSchemaEvaluatorOptions.DefaultRegexMatchTimeout`, 1 second.
 
-- A single match that runs for longer than the timeout throws `RegexMatchTimeoutException`
-  (`System.Text.RegularExpressions`). The exception leaves `Evaluate` and reaches the caller. The instance is not
+- A single match that the library finds has run for longer than the timeout throws `RegexMatchTimeoutException`
+  (`System.Text.RegularExpressions`). The library does not check the clock in every kind of match: one that takes
+  time in proportion to the text may finish past the timeout and answer. The exception leaves `Evaluate` and reaches the caller. The instance is not
   reported as invalid, because the evaluator does not know whether it matches. Call `Evaluate` inside `try` when the
   schema or the instance is not trusted.
 - A match also stops, with the same exception, when its backtracking reaches the library's cap on memory, so a match
@@ -322,21 +323,16 @@ the grammar the format names, as the JSON-Schema-Test-Suite tests it.
 | `uri-template` | `Utf8UriTemplate.Validate` | One pass over the string. |
 | `json-pointer`, `relative-json-pointer` | `Utf8JsonPointerTools` | One pass over the string. |
 | `uuid` | `Utf8Parser.TryParse` for a `Guid` | It reads the 36 bytes of a UUID and no more. |
-| `regex` | `JsonRegexValidator`, over the string as UTF-16 | Two passes over the string. Groups are found by number and by name through an index. |
+| `regex` | The grammar of Corvus.Regex.Ecma262 (`Regex.IsValidPattern`), over the string as UTF-8, with the `u` flag and the edition of the dialect | It takes time in proportion to the string, and allocates nothing. |
 
-`regex` was the one check that was not linear. The validator read every group it had met for each new group and
-each backreference, so a pattern of groups took time in proportion to the square of its length: a million
-characters of `(a)` took 26 seconds, and a hundred thousand open parentheses 2.5. It now takes them under a tenth
-of a second (all measured with a load of 3 to 7 on the machine). It keeps nothing after it returns: its buffers
-are rented and given back, and it fills no cache.
+`regex` reads the string with the parser that reads a `pattern`, with the grammar of the `u` flag alone. It refuses
+`(?i)a`, `(?>a)`, `a(?#c)` and `^*`, which are .NET's and not ECMA-262's, and accepts `\p{Script=Greek}` and
+`\u{1F600}`. A `pattern` that the grammar of the `u` flag refuses is read again with the grammar of no flag, so a
+schema can hold `\-` as a `pattern`, and `\-` is not valid against `format: regex`. A million characters of `(a)`
+take 15 ms, and a million open parentheses 21 ms. Neither those nor the ten other shapes of pattern measured at
+100,000 and at 1,000,000 characters grew faster than their text or allocated (2026-12-01, 5.8.12 on .NET 10).
 
-`regex` is checked by the parser of .NET's regular expressions with its ECMAScript option, and not by the parser
-of ECMA-262 that reads a `pattern`. The two differ. This check accepts `(?i)a`, `(?>a)`, `a(?#c)` and `^*`, which
-are not ECMA-262, and refuses `\p{Script=Greek}`, `\u{1F600}` and a backreference whose number begins with 8 or
-9 (`\8` after eight groups), which are. A string that passes it is not always a pattern the evaluator accepts in
-`pattern`.
-
-The checks were run on 313 texts written to be slow for them (runs of what a format repeats, near misses at the
+The other checks, and the parser that `regex` had before this one, were run on 313 texts written to be slow for them (runs of what a format repeats, near misses at the
 end, deep nesting of brackets and groups), each at 100,000 and at 1,000,000 characters, and on 248 of them at 6,000
 and 60,000, which is under the bound of the URI checks. None grew faster than its text, none threw, and none
 overflowed the stack.

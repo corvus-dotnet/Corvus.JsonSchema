@@ -170,44 +170,45 @@ public static class JsonSchemaAnnotationProducer
         JsonSchemaResultsCollector collector,
         Utf8JsonWriter writer)
     {
-        // Annotations from the same (instanceLocation, keyword) pair may not be contiguous
-        // in collector order (they are interleaved with sub-schema evaluations). We collect
-        // them first so the JSON output is correctly grouped.
-        Dictionary<(string, string), Dictionary<string, string>> annotations = CollectAnnotations(collector);
+        // The annotations of one instance location, and of one keyword there, may not be contiguous in collector
+        // order (they are interleaved with subschema evaluations), so they are grouped before they are written.
+        // Each instance location is written once, in the order in which the collector first gave it.
+        List<(string InstanceLocation, List<KeyValuePair<string, Dictionary<string, string>>> Keywords)> groups = [];
+        Dictionary<string, int> groupIndices = [];
+
+        foreach (KeyValuePair<(string InstanceLocation, string Keyword), Dictionary<string, string>> entry in CollectAnnotations(collector))
+        {
+            if (!groupIndices.TryGetValue(entry.Key.InstanceLocation, out int index))
+            {
+                index = groups.Count;
+                groupIndices.Add(entry.Key.InstanceLocation, index);
+                groups.Add((entry.Key.InstanceLocation, []));
+            }
+
+            groups[index].Keywords.Add(new(entry.Key.Keyword, entry.Value));
+        }
 
         writer.WriteStartObject();
 
-        // Group by instance location, then by keyword.
-        string? currentInstanceLocation = null;
-
-        foreach (KeyValuePair<(string InstanceLocation, string Keyword), Dictionary<string, string>> entry in annotations)
+        foreach ((string instanceLocation, List<KeyValuePair<string, Dictionary<string, string>>> keywords) in groups)
         {
-            if (entry.Key.InstanceLocation != currentInstanceLocation)
-            {
-                if (currentInstanceLocation is not null)
-                {
-                    writer.WriteEndObject();
-                }
-
-                writer.WritePropertyName(entry.Key.InstanceLocation);
-                writer.WriteStartObject();
-                currentInstanceLocation = entry.Key.InstanceLocation;
-            }
-
-            writer.WritePropertyName(entry.Key.Keyword);
+            writer.WritePropertyName(instanceLocation);
             writer.WriteStartObject();
 
-            foreach (KeyValuePair<string, string> schemaEntry in entry.Value)
+            foreach (KeyValuePair<string, Dictionary<string, string>> keyword in keywords)
             {
-                writer.WritePropertyName(schemaEntry.Key);
-                writer.WriteRawValue(schemaEntry.Value, skipInputValidation: true);
+                writer.WritePropertyName(keyword.Key);
+                writer.WriteStartObject();
+
+                foreach (KeyValuePair<string, string> schemaEntry in keyword.Value)
+                {
+                    writer.WritePropertyName(schemaEntry.Key);
+                    writer.WriteRawValue(schemaEntry.Value, skipInputValidation: true);
+                }
+
+                writer.WriteEndObject();
             }
 
-            writer.WriteEndObject();
-        }
-
-        if (currentInstanceLocation is not null)
-        {
             writer.WriteEndObject();
         }
 

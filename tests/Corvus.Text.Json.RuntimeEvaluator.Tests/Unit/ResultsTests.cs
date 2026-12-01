@@ -130,4 +130,35 @@ public class ResultsTests
         dump = string.Join("\n", results);
         Assert.IsTrue(results.Any(r => r.IsMatch && r.Eval == "/type" && r.Message == "The value was expected to be of type 'integer'"), dump);
     }
+
+    /// <summary>
+    /// The annotations of an instance location are not contiguous in the results when several subschemas apply to it,
+    /// and the JSON written for them still has each instance location once.
+    /// </summary>
+    [TestMethod]
+    [DataRow(
+        """{"allOf": [{"title": "T", "properties": {"a": {"title": "A"}}}, {"description": "D", "properties": {"a": {"description": "AD"}}}]}""",
+        """{"a": 1}""",
+        """{"/a":{"title":{"#/allOf/0/properties/a":"A"},"description":{"#/allOf/1/properties/a":"AD"}},"":{"title":{"#/allOf/0":"T"},"description":{"#/allOf/1":"D"}}}""")]
+    [DataRow(
+        """{"allOf": [{"title": "T0", "properties": {"a": {"title": "A0"}}}, {"title": "T1", "properties": {"a": {"title": "A1"}}}]}""",
+        """{"a": 1}""",
+        """{"/a":{"title":{"#/allOf/0/properties/a":"A0","#/allOf/1/properties/a":"A1"}},"":{"title":{"#/allOf/0":"T0","#/allOf/1":"T1"}}}""")]
+    [DataRow("""{"type": "integer"}""", "1", "{}")]
+    [DataRow("""{"title": "T"}""", "1", """{"":{"title":{"#":"T"}}}""")]
+    public void WriteAnnotationsToWritesEachInstanceLocationOnce(string schema, string instance, string expected)
+    {
+        using JsonSchemaEvaluator evaluator = JsonSchemaEvaluator.Compile(schema);
+        using ParsedJsonDocument<JsonElement> doc = ParsedJsonDocument<JsonElement>.Parse(instance);
+        using JsonSchemaResultsCollector collector = JsonSchemaResultsCollector.Create(JsonSchemaResultsLevel.Verbose);
+        Assert.IsTrue(evaluator.Evaluate(doc.RootElement, collector));
+
+        using var buffer = new MemoryStream();
+        using (var writer = new Utf8JsonWriter(buffer, default))
+        {
+            JsonSchemaAnnotationProducer.WriteAnnotationsTo(collector, writer);
+        }
+
+        Assert.AreEqual(expected, System.Text.Encoding.UTF8.GetString(buffer.ToArray()));
+    }
 }
