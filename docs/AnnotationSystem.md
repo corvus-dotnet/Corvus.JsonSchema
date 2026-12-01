@@ -128,15 +128,15 @@ Output structure:
 {
   "": {
     "title": {
-      "#": "\"Person\""
+      "#": "Person"
     },
     "description": {
-      "#": "\"A person object\""
+      "#": "A person object"
     }
   },
   "/name": {
     "title": {
-      "#/properties/name": "\"Full name\""
+      "#/properties/name": "Full name"
     }
   }
 }
@@ -160,8 +160,8 @@ JsonSchemaAnnotationProducer.EnumerateAnnotations(
 
 ```csharp
 var annotations = JsonSchemaAnnotationProducer.CollectAnnotations(collector);
-// Dictionary<string, Dictionary<string, Dictionary<string, string>>>
-// instanceLocation → keyword → schemaLocation → value
+// Dictionary<(string InstanceLocation, string Keyword), Dictionary<string, string>>
+// (instanceLocation, keyword) → schemaLocation → value
 ```
 
 ## The Annotation ref struct
