@@ -410,7 +410,7 @@ jobs:
 
   # The test matrix runs the net10.0 tests on .NET 10. The packages' net10.0 assemblies also run on .NET 11, whose base
   # library answers differently in places (its conversion of a double to a decimal, for one), so the projects whose
-  # answers depend on it run there too: the assemblies built for net10.0, rolled forward.
+  # answers depend on it run there too: the assemblies built for net10.0, on the .NET 11 runtime.
   net11-tests:
     name: Tests on .NET 11 (${{ matrix.project }})
     needs:
@@ -467,14 +467,19 @@ jobs:
         env:
           PROJECT: ${{ matrix.project }}
           TEST_PATH: ${{ matrix.path }}
-          DOTNET_ROLL_FORWARD: LatestMajor
+        # --fx-version runs on exactly that runtime, and fails when it is not installed. A roll-forward could leave the
+        # tests on .NET 10, where they would pass and prove nothing.
         run: |
-          set -o pipefail
+          runtime=$(dotnet --list-runtimes | sed -n 's/^Microsoft\.NETCore\.App \(11\.[0-9.]*\) .*/\1/p' | sort -V | tail -1)
+          if [ -z "$runtime" ]; then
+            echo '::error::The .NET 11 runtime is not installed.'
+            exit 1
+          fi
+          echo "Running on .NET $runtime."
           cd "$TEST_PATH/bin/Release/net10.0"
-          dotnet "$PROJECT.dll" --filter 'TestCategory!=outerloop&TestCategory!=failing&TestCategory!=integration' \
-            --report-trx --report-trx-filename net11-tests.trx | tee net11-tests.log
-          # A run that fell back to .NET 10 would pass and prove nothing.
-          grep -q ' - \.NET 11\.' net11-tests.log || { echo '::error::The tests did not run on .NET 11.'; exit 1; }
+          dotnet exec --fx-version "$runtime" "$PROJECT.dll" \
+            --filter 'TestCategory!=outerloop&TestCategory!=failing&TestCategory!=integration' \
+            --report-trx --report-trx-filename net11-tests.trx
 
   deploy-docs:
     name: Deploy Documentation
