@@ -7,6 +7,7 @@ using System.Text.RegularExpressions;
 using Corvus.Text.Json.RuntimeEvaluator;
 using Corvus.Text.Json.RuntimeEvaluator.Compilation;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using EcmaRegex = Corvus.Ecma262.RegularExpressions.Regex;
 
 namespace Corvus.Text.Json.RuntimeEvaluator.Tests.Unit;
 
@@ -316,19 +317,34 @@ public class PatternMatcherTests
         foreach (string pattern in Patterns)
         {
             PatternMatcher matcher = PatternMatcher.Create(pattern, options);
-            // The reference is the .NET form the evaluator itself would construct: ECMA-262 classes are ASCII (\w is
-            // [a-zA-Z0-9_]), which the translator makes explicit.
-            var regex = new Regex(JsonSchemaEvaluator.ToDotNetPattern(pattern), RegexOptions.CultureInvariant);
+            // The reference is Corvus.Regex.Ecma262 on the pattern as it is written, read as the evaluator reads it:
+            // with the u flag, and failing that with none.
+            EcmaRegex regex = CreateReference(pattern);
             foreach (string input in Inputs)
             {
                 bool expected = regex.IsMatch(input);
                 bool actual = matcher.IsMatch(Encoding.UTF8.GetBytes(input), knownUtf8: false);
-                Assert.AreEqual(expected, actual, $"pattern {pattern} translated {regex} input \"{input}\" bytes {BitConverter.ToString(Encoding.UTF8.GetBytes(input))}");
+                Assert.AreEqual(expected, actual, $"pattern {pattern} input \"{input}\" bytes {BitConverter.ToString(Encoding.UTF8.GetBytes(input))}");
                 checkedCount++;
             }
         }
 
         Assert.IsTrue(checkedCount > 500);
+    }
+
+    private static EcmaRegex CreateReference(string pattern)
+    {
+        try
+        {
+            return Create(Corvus.Ecma262.RegularExpressions.RegexFlags.Unicode);
+        }
+        catch (Corvus.Ecma262.RegularExpressions.RegexParseException)
+        {
+            return Create(Corvus.Ecma262.RegularExpressions.RegexFlags.None);
+        }
+
+        EcmaRegex Create(Corvus.Ecma262.RegularExpressions.RegexFlags flags) =>
+            new(pattern, flags, EcmaRegex.DefaultMatchTimeout, Corvus.Ecma262.RegularExpressions.RegexEdition.Es2020, Corvus.Ecma262.RegularExpressions.RegexUnicodeVersion.Default);
     }
 
     /// <summary>
