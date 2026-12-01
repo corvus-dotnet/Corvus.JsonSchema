@@ -510,7 +510,7 @@ public readonly struct BinaryJsonNumber :
         return right.numericKind switch
         {
             Kind.Byte => new BinaryJsonNumber((byte)(left.GetDouble() + right.GetDouble())),
-            Kind.Decimal => new BinaryJsonNumber((decimal)left.GetDouble() + right.decimalBacking),
+            Kind.Decimal => new BinaryJsonNumber(DecimalConversion.FromDouble(left.GetDouble()) + right.decimalBacking),
             Kind.Double => new BinaryJsonNumber(left.GetDouble() + right.doubleBacking),
             Kind.Int16 => new BinaryJsonNumber((short)(left.GetDouble() + right.GetDouble())),
             Kind.Int32 => new BinaryJsonNumber((int)(left.GetDouble() + right.GetDouble())),
@@ -555,7 +555,7 @@ public readonly struct BinaryJsonNumber :
         return right.numericKind switch
         {
             Kind.Byte => new BinaryJsonNumber((byte)(left.GetDouble() - right.GetDouble())),
-            Kind.Decimal => new BinaryJsonNumber((decimal)left.GetDouble() - right.decimalBacking),
+            Kind.Decimal => new BinaryJsonNumber(DecimalConversion.FromDouble(left.GetDouble()) - right.decimalBacking),
             Kind.Double => new BinaryJsonNumber(left.GetDouble() - right.doubleBacking),
             Kind.Int16 => new BinaryJsonNumber((short)(left.GetDouble() - right.GetDouble())),
             Kind.Int32 => new BinaryJsonNumber((int)(left.GetDouble() - right.GetDouble())),
@@ -600,7 +600,7 @@ public readonly struct BinaryJsonNumber :
         return right.numericKind switch
         {
             Kind.Byte => new BinaryJsonNumber((byte)(left.GetDouble() * right.GetDouble())),
-            Kind.Decimal => new BinaryJsonNumber((decimal)left.GetDouble() * right.decimalBacking),
+            Kind.Decimal => new BinaryJsonNumber(DecimalConversion.FromDouble(left.GetDouble()) * right.decimalBacking),
             Kind.Double => new BinaryJsonNumber(left.GetDouble() * right.doubleBacking),
             Kind.Int16 => new BinaryJsonNumber((short)(left.GetDouble() * right.GetDouble())),
             Kind.Int32 => new BinaryJsonNumber((int)(left.GetDouble() * right.GetDouble())),
@@ -645,7 +645,7 @@ public readonly struct BinaryJsonNumber :
         return right.numericKind switch
         {
             Kind.Byte => new BinaryJsonNumber((byte)(left.GetDouble() / right.GetDouble())),
-            Kind.Decimal => new BinaryJsonNumber((decimal)left.GetDouble() / right.decimalBacking),
+            Kind.Decimal => new BinaryJsonNumber(DecimalConversion.FromDouble(left.GetDouble()) / right.decimalBacking),
             Kind.Double => new BinaryJsonNumber(left.GetDouble() / right.doubleBacking),
             Kind.Int16 => new BinaryJsonNumber((short)(left.GetDouble() / right.GetDouble())),
             Kind.Int32 => new BinaryJsonNumber((int)(left.GetDouble() / right.GetDouble())),
@@ -1053,8 +1053,8 @@ public readonly struct BinaryJsonNumber :
         if (left.numericKind == Kind.Decimal)
         {
             return right.numericKind == Kind.Single
-            ? left.decimalBacking.Equals((decimal)right.singleBacking)
-            : ((decimal)right.GetDouble()).Equals(left.decimalBacking);
+            ? left.decimalBacking.Equals(DecimalConversion.FromSingle(right.singleBacking))
+            : (DecimalConversion.FromDouble(right.GetDouble())).Equals(left.decimalBacking);
         }
 
         return right.numericKind switch
@@ -1062,8 +1062,8 @@ public readonly struct BinaryJsonNumber :
             Kind.Byte => left.GetDouble().Equals(right.GetDouble()),
             Kind.Decimal =>
                 left.numericKind == Kind.Single
-                ? right.decimalBacking.Equals((decimal)left.singleBacking)
-                : ((decimal)left.GetDouble()).Equals(right.decimalBacking),
+                ? right.decimalBacking.Equals(DecimalConversion.FromSingle(left.singleBacking))
+                : (DecimalConversion.FromDouble(left.GetDouble())).Equals(right.decimalBacking),
             Kind.Double => left.GetDouble().Equals(right.doubleBacking),
             Kind.Int16 => left.GetDouble().Equals(right.GetDouble()),
             Kind.Int32 => left.GetDouble().Equals(right.GetDouble()),
@@ -1071,7 +1071,7 @@ public readonly struct BinaryJsonNumber :
             Kind.SByte => left.GetDouble().Equals(right.GetDouble()),
             Kind.Single =>
                 left.numericKind == Kind.Decimal
-                    ? left.decimalBacking.Equals((decimal)right.singleBacking)
+                    ? left.decimalBacking.Equals(DecimalConversion.FromSingle(right.singleBacking))
                     : left.GetDouble().Equals(right.GetDouble()),
             Kind.UInt16 => left.GetDouble().Equals(right.GetDouble()),
             Kind.UInt32 => left.GetDouble().Equals(right.GetDouble()),
@@ -1139,7 +1139,7 @@ public readonly struct BinaryJsonNumber :
         return right.numericKind switch
         {
             Kind.Byte => left.GetDouble().CompareTo(right.GetDouble()),
-            Kind.Decimal => ((decimal)left.GetDouble()).CompareTo(right.decimalBacking),
+            Kind.Decimal => (DecimalConversion.FromDouble(left.GetDouble())).CompareTo(right.decimalBacking),
             Kind.Double => left.GetDouble().CompareTo(right.doubleBacking),
             Kind.Int16 => left.GetDouble().CompareTo(right.GetDouble()),
             Kind.Int32 => left.GetDouble().CompareTo(right.GetDouble()),
@@ -1703,7 +1703,7 @@ public readonly struct BinaryJsonNumber :
             return Math.Abs(Math.IEEERemainder(x, y.GetDouble())) <= 1.0E-9;
         }
 
-        return Math.Abs(decimal.Remainder((decimal)x, y.decimalBacking)) == 0;
+        return Math.Abs(decimal.Remainder(DecimalConversion.FromDouble(x), y.decimalBacking)) == 0;
     }
 
     /// <summary>
@@ -1718,7 +1718,7 @@ public readonly struct BinaryJsonNumber :
     {
         if (y.numericKind != Kind.Decimal)
         {
-            return Math.Abs(decimal.Remainder(x, (decimal)y.GetDouble())) == 0;
+            return Math.Abs(decimal.Remainder(x, DecimalConversion.FromDouble(y.GetDouble()))) == 0;
         }
 
         return Math.Abs(decimal.Remainder(x, y.decimalBacking)) == 0;

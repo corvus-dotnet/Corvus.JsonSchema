@@ -1,5 +1,15 @@
 # Version History
 
+## V5.8.13
+
+V5.8.13 fixes wrong `multipleOf` answers from the V4 engine on .NET 11, and `JsonSchemaAnnotationProducer.WriteAnnotationsTo`, which could write an instance location more than once.
+
+### Bug fixes
+
+- **V4: numbers answer on .NET 11 as they do on .NET 10.** .NET 11 converts a `double` to the `decimal` nearest to its exact value, where earlier versions round to 15 significant digits, so 0.0001 became 0.0001000000000000000047921736. V4's `BinaryJsonNumber` converts through it, and on .NET 11 `multipleOf` refused 0.0075 as a multiple of 0.0001, conversions to `decimal` gave the longer digits, and some comparisons and arithmetic between a `decimal` and a `float` or `double` gave another result or threw. It now does the 15-digit conversion (7 for a `float`) itself, on every runtime. Answers on .NET 10 do not change. See [#1084](https://github.com/corvus-dotnet/Corvus.JsonSchema/pull/1084).
+- **`(decimal)BigNumber` is exact from 10^23 on .NET 11.** It scaled by a power of ten held as a `double`, which is not exact from 10^23, so `(decimal)new BigNumber(1, 23)` gave 100000000000000008388608 there. See [#1084](https://github.com/corvus-dotnet/Corvus.JsonSchema/pull/1084).
+- **`JsonSchemaAnnotationProducer.WriteAnnotationsTo` writes each instance location once.** The annotations of an instance location are not contiguous in the results when several subschemas apply to it, as with an `allOf` whose branches annotate the same property with different keywords. The method started a new object each time the location changed, so the JSON had duplicate property names, and a reader that keeps one of them lost annotations. It now writes one object for each instance location, in the order in which the results first give it. `EnumerateAnnotations` and `CollectAnnotations` were not affected. See [#1084](https://github.com/corvus-dotnet/Corvus.JsonSchema/pull/1084).
+
 ## V5.8.12
 
 V5.8.12 compiles schemas to code by default once an evaluator is in use, and makes that code cheaper to produce.
