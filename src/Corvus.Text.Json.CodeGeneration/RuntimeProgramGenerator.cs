@@ -636,7 +636,7 @@ internal static class RuntimeProgramGenerator
             {
                 if (!image.DotNetPatterns[i].StartsWith(EcmaRegexTranslator.InterpretedMarker, StringComparison.Ordinal))
                 {
-                    // A pattern proved to match in time proportional to the text has no timeout, as in the evaluator.
+                    // A pattern proved to match in time proportional to the text has no timeout.
                     bool linear = image.EcmaPatterns.Count == image.DotNetPatterns.Count && EcmaRegexLinearity.IsLinear(image.EcmaPatterns[i]);
                     string timeout = linear || regexMatchTimeoutMilliseconds == global::System.Threading.Timeout.Infinite
                         ? "global::System.Threading.Timeout.Infinite"

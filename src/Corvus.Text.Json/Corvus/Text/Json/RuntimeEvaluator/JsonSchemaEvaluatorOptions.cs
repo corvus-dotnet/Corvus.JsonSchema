@@ -49,34 +49,21 @@ public sealed class JsonSchemaEvaluatorOptions
     /// </summary>
     /// <remarks>
     /// <para>
-    /// A <c>pattern</c> or <c>patternProperties</c> keyword is matched by .NET's regular expression engine when the
-    /// evaluator has no matcher of its own for the pattern. That engine backtracks. There are patterns on which a
-    /// match never finishes, in the interpreted engine, the compiled engine or both, and patterns that take time
-    /// exponential in the length of the text. Without a timeout an evaluation of such a pattern does not return.
+    /// A <c>pattern</c> or <c>patternProperties</c> keyword is matched by Corvus.Regex.Ecma262 when the evaluator has
+    /// no matcher of its own for the pattern. A match of a pattern with no backreference takes time in proportion to
+    /// the pattern's size times the text. A backreference can make a match backtrack for time exponential in the
+    /// length of the text, and without a timeout an evaluation of such a pattern does not return.
     /// </para>
     /// <para>
-    /// A match that runs for longer than the timeout throws <see cref="RegexMatchTimeoutException"/>. The exception
+    /// A match that is found to have run for longer than the timeout throws <see cref="RegexMatchTimeoutException"/>,
+    /// as does one whose backtracking reaches the library's cap on memory. The clock is not checked in every kind of
+    /// match, so one that takes time in proportion to the text may finish past the timeout and answer. The exception
     /// leaves the evaluation and reaches the caller. It is not reported as an instance that is not valid, because
     /// the evaluator does not know whether the instance matches.
     /// </para>
     /// <para>
     /// Set <see cref="RegexMatchTimeout"/> to <see cref="Regex.InfiniteMatchTimeout"/> to match with no timeout, as
     /// the evaluator did before this default.
-    /// </para>
-    /// <para>
-    /// A pattern the evaluator proves to match in time proportional to the length of the text has no timeout,
-    /// whatever <see cref="RegexMatchTimeout"/> is. A timeout makes .NET's engines check the clock as they match,
-    /// which costs such a pattern up to half its time again in the interpreted engine, and a fifth in the compiled
-    /// one. The proof accepts a pattern with no backreference, lookaround or word boundary, whose repetitions each
-    /// repeat one character or set, and in which no repetition can give characters back to another that could take
-    /// them: <c>^[a-z]+\.[a-z]+$</c>, <c>^#[0-9a-fA-F]{6}$</c> and <c>(.*)</c> are proved linear, and
-    /// <c>^([a-z]+\.)*[a-z]+$</c> and <c>^[a-z]+[a-z0-9]+$</c> are not. Code generated for a schema does the same.
-    /// </para>
-    /// <para>
-    /// The timeout bounds the time of a match and not its memory. A match that backtracks keeps what it may have to
-    /// come back to, and it can keep more for as long as it runs, so the timeout bounds that only as far as it
-    /// bounds the time. Set a shorter timeout, or a limit on the memory of the process, where neither the schema
-    /// nor the instance is trusted.
     /// </para>
     /// </remarks>
     public static readonly TimeSpan DefaultRegexMatchTimeout = TimeSpan.FromSeconds(1);
@@ -131,8 +118,8 @@ public sealed class JsonSchemaEvaluatorOptions
     /// Gets or sets a value indicating whether regular expressions are compiled to IL. Defaults to <see langword="true"/>.
     /// </summary>
     /// <remarks>
-    /// Compiled regular expressions match faster at the cost of a few milliseconds per pattern at compile time.
-    /// Set to <see langword="false"/> to favour cold start over evaluation throughput.
+    /// This has no effect on the patterns the evaluator matches, which Corvus.Regex.Ecma262 does. It remains for
+    /// code that sets it.
     /// </remarks>
     public bool CompileRegularExpressions { get; set; } = true;
 
@@ -142,7 +129,7 @@ public sealed class JsonSchemaEvaluatorOptions
     /// </summary>
     /// <remarks>
     /// <para>
-    /// A single match of a <c>pattern</c> or <c>patternProperties</c> keyword that runs for longer than this throws
+    /// A single match of a <c>pattern</c> or <c>patternProperties</c> keyword found to have run for longer than this throws
     /// <see cref="RegexMatchTimeoutException"/> out of the evaluation. See <see cref="DefaultRegexMatchTimeout"/> for
     /// why there is a default. Set <see cref="Regex.InfiniteMatchTimeout"/> to match with no timeout.
     /// </para>
@@ -157,8 +144,8 @@ public sealed class JsonSchemaEvaluatorOptions
     /// <summary>
     /// Gets or sets the provider consulted before a regular expression is constructed. Only patterns that need a
     /// <see cref="Regex"/> are offered (the evaluator matches trivial patterns such as prefixes and length ranges
-    /// without one); a <see langword="null"/> result falls back to construction with
-    /// <see cref="CompileRegularExpressions"/> and <see cref="RegexMatchTimeout"/>.
+    /// without one); for a <see langword="null"/> result the evaluator matches the pattern with Corvus.Regex.Ecma262,
+    /// under <see cref="RegexMatchTimeout"/>.
     /// </summary>
     public JsonSchemaRegexProvider? RegexProvider { get; set; }
 

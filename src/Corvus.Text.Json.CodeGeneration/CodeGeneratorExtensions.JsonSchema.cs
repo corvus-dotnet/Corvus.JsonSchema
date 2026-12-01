@@ -47,8 +47,7 @@ internal static partial class CodeGenerationExtensions
     private const string MutableClassNameKey = "CSharp_JsonSchema_MutableClassNameKey";
 
     /// <summary>
-    /// The default match timeout, in milliseconds, of every regular expression in generated code that is not proved
-    /// to match in time proportional to the text: 1 second. <c>CSharpLanguageProvider.Options</c> sets another, or
+    /// The default match timeout, in milliseconds, of the regular expressions in generated code: 1 second. <c>CSharpLanguageProvider.Options</c> sets another, or
     /// none (-1).
     /// </summary>
     /// <remarks>
@@ -56,8 +55,8 @@ internal static partial class CodeGenerationExtensions
     /// match throws <see cref="System.Text.RegularExpressions.RegexMatchTimeoutException"/> to the caller of the
     /// generated code. This is the one place the generator holds the default. The runtime evaluator has the same
     /// default for the expressions it constructs, in <c>JsonSchemaEvaluatorOptions.DefaultRegexMatchTimeout</c>.
-    /// A pattern that <c>EcmaRegexLinearity.IsLinear</c> proves linear has no timeout, in generated code and in
-    /// the evaluator.
+    /// A .NET <c>Regex</c> in generated code, for a pattern that <c>EcmaRegexLinearity.IsLinear</c> proves linear,
+    /// has no timeout.
     /// </remarks>
     internal const int DefaultRegexMatchTimeoutMilliseconds = 1_000;
 
