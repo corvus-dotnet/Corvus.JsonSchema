@@ -225,8 +225,9 @@ jobs:
       - prepareConfig
       - setCachePathsConfig
       - build
+      - net11-tests
     if: >-
-      !cancelled() && needs.build.result == 'success' &&
+      !cancelled() && needs.build.result == 'success' && needs.net11-tests.result == 'success' &&
       (github.event.inputs.forcePublish == 'true' || startsWith(github.ref, 'refs/tags/'))
     runs-on: ubuntu-latest
     permissions:
@@ -407,6 +408,79 @@ jobs:
           path: '**/integration-tests.trx'
           reporter: dotnet-trx
 
+  # The test matrix runs the net10.0 tests on .NET 10. The packages' net10.0 assemblies also run on .NET 11, whose base
+  # library answers differently in places (its conversion of a double to a decimal, for one), so the projects whose
+  # answers depend on it run there too: the assemblies built for net10.0, on the .NET 11 runtime.
+  net11-tests:
+    name: Tests on .NET 11 (${{ matrix.project }})
+    needs:
+      - build
+      - setCachePathsConfig
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - project: Corvus.Json.Specs.Tests
+            path: tests-v4/Corvus.Json.Specs.Tests
+          - project: Corvus.Numerics.Tests
+            path: tests/Corvus.Numerics.Tests
+    steps:
+      - name: Checkout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          submodules: recursive
+          persist-credentials: false
+
+      - name: Setup .NET SDK
+        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
+        with:
+          # The SDK that global.json pins supplies the .NET 11 runtime.
+          dotnet-version: |
+            11.0.100
+            10.0.x
+
+      - name: Restore build cache
+        uses: actions/cache/restore@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+        with:
+          path: |
+            .nuget-packages
+            Solutions
+            solutions
+            ${{ needs.setCachePathsConfig.outputs.additionalCachePaths }}
+          key: build-state-${{ github.run_id }}-compile
+          enableCrossOsArchive: true
+
+      # The cache may have been evicted (see integration-tests), so this builds what is missing.
+      - name: Build
+        run: dotnet build "$TEST_PATH/$PROJECT.csproj" -f net10.0 -c Release
+        timeout-minutes: 20
+        env:
+          PROJECT: ${{ matrix.project }}
+          TEST_PATH: ${{ matrix.path }}
+          NUGET_PACKAGES: ${{ github.workspace }}/.nuget-packages
+
+      - name: Test on .NET 11
+        env:
+          PROJECT: ${{ matrix.project }}
+          TEST_PATH: ${{ matrix.path }}
+        # --fx-version runs on exactly that runtime, and fails when it is not installed. A roll-forward could leave the
+        # tests on .NET 10, where they would pass and prove nothing.
+        run: |
+          runtime=$(dotnet --list-runtimes | sed -n 's/^Microsoft\.NETCore\.App \(11\.[0-9.]*\) .*/\1/p' | sort -V | tail -1)
+          if [ -z "$runtime" ]; then
+            echo '::error::The .NET 11 runtime is not installed.'
+            exit 1
+          fi
+          echo "Running on .NET $runtime."
+          cd "$TEST_PATH/bin/Release/net10.0"
+          dotnet exec --fx-version "$runtime" "$PROJECT.dll" \
+            --filter 'TestCategory!=outerloop&TestCategory!=failing&TestCategory!=integration' \
+            --report-trx --report-trx-filename net11-tests.trx
+
   deploy-docs:
     name: Deploy Documentation
     needs:
@@ -487,6 +561,7 @@ jobs:
     needs:
       - changes
       - build
+      - net11-tests
       - website
       - catalog
     if: always()
@@ -497,6 +572,7 @@ jobs:
           CHANGES: ${{ needs.changes.result }}
           DOTNET: ${{ needs.changes.outputs.dotnet }}
           BUILD: ${{ needs.build.result }}
+          NET11: ${{ needs.net11-tests.result }}
           EVENT: ${{ github.event_name }}
           WEBSITE: ${{ needs.changes.outputs.website }}
           WEBSITE_BUILD: ${{ needs.website.result }}
@@ -521,6 +597,10 @@ jobs:
           fi
           if [ "$BUILD" != success ]; then
             echo "::error::The .NET build did not succeed ($BUILD)."
+            exit 1
+          fi
+          if [ "$NET11" != success ]; then
+            echo "::error::The tests on .NET 11 did not succeed ($NET11)."
             exit 1
           fi
           echo "The .NET build succeeded."
