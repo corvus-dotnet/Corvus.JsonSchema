@@ -65,7 +65,6 @@ internal readonly struct FormatNumberPicture
         public readonly int MinExp;
         public readonly bool HasPercent;
         public readonly bool HasPerMille;
-        public readonly bool HasDecSep;
 
         public SubPic(
             byte[] prefix,
@@ -79,8 +78,7 @@ internal readonly struct FormatNumberPicture
             int maxFrac,
             int minExp,
             bool hasPercent,
-            bool hasPerMille,
-            bool hasDecSep)
+            bool hasPerMille)
         {
             Prefix = prefix;
             Suffix = suffix;
@@ -94,7 +92,6 @@ internal readonly struct FormatNumberPicture
             MinExp = minExp;
             HasPercent = hasPercent;
             HasPerMille = hasPerMille;
-            HasDecSep = hasDecSep;
         }
     }
 
@@ -215,18 +212,15 @@ internal readonly struct FormatNumberPicture
             int decIdx = mantissa.IndexOf(decSep);
             string intPart;
             string fracPart;
-            bool hasDecSepInPicture;
             if (decIdx == -1)
             {
                 intPart = mantissa;
                 fracPart = suffix;
-                hasDecSepInPicture = false;
             }
             else
             {
                 intPart = mantissa.Substring(0, decIdx);
                 fracPart = mantissa.Substring(decIdx + 1);
-                hasDecSepInPicture = true;
             }
 
             // ── Validation (F&O 4.7.3) ─────────────────────────
@@ -438,8 +432,7 @@ internal readonly struct FormatNumberPicture
                 maxFrac,
                 minExp,
                 hasPctInSub,
-                hasPmInSub,
-                hasDecSepInPicture);
+                hasPmInSub);
         }
 
         // Derive negative sub-picture if only one provided.
@@ -462,8 +455,7 @@ internal readonly struct FormatNumberPicture
                 analysed[0].MaxFrac,
                 analysed[0].MinExp,
                 analysed[0].HasPercent,
-                analysed[0].HasPerMille,
-                analysed[0].HasDecSep);
+                analysed[0].HasPerMille);
         }
         else
         {
@@ -612,7 +604,12 @@ internal readonly struct FormatNumberPicture
             isMultiByte);
 
         // ── Write decimal separator + fractional part ───────
-        if (pic.HasDecSep && totalFracDigits > 0)
+        // XPath F&O 3.1 §4.7.5 step 12 removes the separator when the picture has none, on the
+        // assumption that no digits follow it. The one case where digits do follow is a picture
+        // with an exponent, no separator and only optional integer digits ('#e0'): §4.7.4 then
+        // requires one fractional digit. Keep the separator so that digit is not lost
+        // (42 with '#e0' is "0.4e2", as with '#.e0'), and see jsonata-js #891.
+        if (totalFracDigits > 0)
         {
             output.Append(_decSep);
             WriteFractionalPart(

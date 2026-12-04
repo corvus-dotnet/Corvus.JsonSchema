@@ -1,5 +1,20 @@
 # Version History
 
+## V5.8.14
+
+V5.8.14 adds `JsonataEvaluator.Validate`, which checks a JSONata expression without evaluating it, and raises JSONata's evaluation-time errors only when the expression that causes them is evaluated.
+
+### New features
+
+- **`JsonataEvaluator.Validate` checks an expression without evaluating it.** It parses and compiles the expression and throws a `JsonataException` with the static error code (`S0xxx`) and position if the expression is not valid, as jsonata-js does when it builds an expression. Type and dynamic errors (`T` and `D` codes) depend on the data, so `Validate` never raises them. A valid expression is cached as `Evaluate` would cache it, so validating before evaluating costs nothing extra. There is a `byte[]` overload for UTF-8 expressions. An invalid regular expression literal throws the `ArgumentException` that .NET's `Regex` throws, not a `JsonataException`. See [#1086](https://github.com/corvus-dotnet/Corvus.JsonSchema/issues/1086).
+
+### Bug fixes
+
+- **Evaluation-time errors are raised when the expression that causes them is evaluated.** The evaluator raised some errors when it compiled an expression, where jsonata-js raises them only if the call or constructor runs. These were a built-in function called with the wrong number of arguments (`T0410`), a constant `$formatNumber` picture it cannot parse (`D3080` to `D3093`), and an object constructor with duplicate constant keys (`D1009`). So `false ? $sum() : 1` threw rather than giving 1, as did a call to a user function that shadows a built-in with another number of arguments, such as `($sum := function(){1}; $sum())`. The error is now raised when the call or constructor is evaluated, after its arguments, as in jsonata-js. The code generator now falls back to the evaluator for these expressions, where it refused to generate code for them. See [#1086](https://github.com/corvus-dotnet/Corvus.JsonSchema/issues/1086).
+- **`$formatNumber` treats a picture computed at run time as it treats a constant one.** A picture from the data was parsed by separate code, which gave some invalid pictures other error codes (`D3085` for `---`, where jsonata-js gives `D3086`). It now uses the same parser. `$formatNumber` of an undefined value is undefined whatever the picture.
+- **`$formatNumber(42, '#e0')` is `"0.4e2"`.** With an exponent, no decimal separator and only optional integer digits, the XPath rules require one fractional digit, and the result removed the separator from in front of it, giving `"0e2"` (and `"0.e2"` for a picture computed at run time). It now keeps the separator, as for `'#.e0'`. jsonata-js gives `"0.e2"`, which is reported as [jsonata-js/jsonata#891](https://github.com/jsonata-js/jsonata/issues/891).
+- **Generated JSONata code rejects an invalid regular expression literal.** The generator wrote the pattern into a static `Regex` field, so the build succeeded and the generated type threw a `TypeInitializationException` when it was first used. The pattern is now compiled when the expression is parsed, so the source generator reports `JASG003` and the build fails.
+
 ## V5.8.13
 
 V5.8.13 fixes wrong `multipleOf` answers from the V4 engine on .NET 11, and `JsonSchemaAnnotationProducer.WriteAnnotationsTo`, which could write an instance location more than once.

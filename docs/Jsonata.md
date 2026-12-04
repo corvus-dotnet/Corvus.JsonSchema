@@ -173,7 +173,7 @@ The generated method is a static method that directly evaluates the expression w
 |------|----------|-------------|
 | JASG001 | Error | Expression file not found in `AdditionalFiles` |
 | JASG002 | Error | Expression file is empty |
-| JASG003 | Error | Code generation failed (invalid expression or unsupported feature) |
+| JASG003 | Error | Code generation failed (invalid expression, invalid regular expression literal, or unsupported feature) |
 
 ### CLI code generation
 
@@ -584,6 +584,32 @@ Error codes follow the [jsonata-js](https://github.com/jsonata-js/jsonata) conve
 | `T1xxx` | Evaluation errors | `T1005`: Attempted to invoke a non-function |
 | `T2xxx` | Operator errors | `T2001`: Left side of arithmetic is not a number |
 | `U1001` | Resource limits | Stack overflow or execution timeout |
+
+### Validating an expression
+
+`Validate` checks an expression without evaluating it, and needs no input data. Use it to reject an expression when you receive it, before you have any data to evaluate it against:
+
+```csharp
+try
+{
+    evaluator.Validate(expression);
+}
+catch (JsonataException ex)
+{
+    // ex.Code is a static error code (S0xxx) and ex.Position is where it was found.
+    Console.WriteLine($"Invalid expression: {ex.Code} at position {ex.Position}");
+}
+```
+
+`Validate` raises the errors that jsonata-js raises when it builds an expression. These are syntax errors and errors in function signatures, all with `S` codes. For example, `λ($arg)<n<n>>{$arg}(5)` is rejected with `S0401`, because only arrays and functions take a sub-type.
+
+An expression that passes may still raise an error when it is evaluated. `$abs(reading ?? 'missing') + 1` is valid, but evaluating it against `{}` raises `T0410`, because `$abs` is given a string. `Validate` never raises a `T` or `D` error, even one that is certain once its call runs, such as `$sum()`. In JSONata that error is raised only if the call is evaluated, so `false ? $sum() : 1` is valid and evaluates to `1`.
+
+Corvus also rejects a function signature that uses a type letter JSONata does not define, such as `function($x)<q>{1}`, with `S0401`. jsonata-js builds that expression, but no call to the function can succeed.
+
+Regular expression literals such as `/[a-z]+/i` are compiled with .NET's `System.Text.RegularExpressions.Regex` when the expression is parsed. If `Regex` cannot parse a pattern, `Validate` and `Evaluate` throw the `ArgumentException` that `Regex` throws (a `RegexParseException` on .NET 5 and later), not a `JsonataException`. jsonata-js also rejects an invalid pattern when it builds the expression, with a JavaScript `SyntaxError` that has no JSONata code. Because the patterns are .NET regular expressions, a few patterns that are valid in JavaScript are rejected too, such as `[^]`. The code generator rejects these patterns in the same way, so the source generator reports JASG003 and the build fails.
+
+A valid expression is compiled and cached as `Evaluate` would cache it, so evaluating it afterwards does not compile it again. The `byte[]` overload, `Validate(utf8Expression, cacheKey)`, caches the compiled expression only when you pass a cache key, like the matching `Evaluate` overload.
 
 ### String-to-string evaluation
 

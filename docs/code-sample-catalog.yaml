@@ -954,12 +954,13 @@ main-docs:
       - {index: 31, language: csharp, lines: [540, 543], category: fragment, verified: false}
       - {index: 32, language: csharp, lines: [551, 556], category: fragment, verified: false}
       - {index: 33, language: csharp, lines: [564, 574], category: compilable, verified: false}
-      - {index: 34, language: csharp, lines: [592, 599], category: compilable, verified: false}
-      - {index: 35, language: csharp, lines: [739, 747], category: compilable, verified: false}
-      - {index: 36, language: csharp, lines: [753, 768], category: compilable, verified: false}
-      - {index: 37, language: xml, lines: [774, 784]}
-      - {index: 38, language: csharp, lines: [790, 803], category: compilable, verified: false}
-      - {index: 39, language: jsonata, lines: [841, 846]}
+      - {index: 34, language: csharp, lines: [592, 602], category: compilable, verified: false}
+      - {index: 35, language: csharp, lines: [618, 625], category: compilable, verified: false}
+      - {index: 36, language: csharp, lines: [765, 773], category: compilable, verified: false}
+      - {index: 37, language: csharp, lines: [779, 794], category: compilable, verified: false}
+      - {index: 38, language: xml, lines: [800, 810]}
+      - {index: 39, language: csharp, lines: [816, 829], category: compilable, verified: false}
+      - {index: 40, language: jsonata, lines: [867, 872]}
   - path: "docs/JsonCanonicalization.md"
     blocks:
       - {index: 0, language: bash, lines: [13, 15]}
@@ -1986,15 +1987,16 @@ skills:
   - path: ".github/skills/corvus-query-languages/SKILL.md"
     blocks:
       - {index: 0, language: csharp, lines: [33, 36], category: compilable, verified: false}
-      - {index: 1, language: csharp, lines: [39, 47], category: compilable, verified: false}
-      - {index: 2, language: csharp, lines: [61, 64], category: compilable, verified: false}
-      - {index: 3, language: csharp, lines: [67, 75], category: compilable, verified: false}
-      - {index: 4, language: csharp, lines: [82, 87], category: compilable, verified: false}
-      - {index: 5, language: csharp, lines: [90, 98], category: compilable, verified: false}
-      - {index: 6, language: csharp, lines: [109, 120], category: compilable, verified: false}
-      - {index: 7, language: csharp, lines: [123, 131], category: compilable, verified: false}
-      - {index: 8, language: csharp, lines: [135, 139], category: compilable, verified: false}
-      - {index: 9, language: powershell, lines: [148, 166]}
+      - {index: 1, language: csharp, lines: [39, 42], category: compilable, verified: false}
+      - {index: 2, language: csharp, lines: [45, 53], category: compilable, verified: false}
+      - {index: 3, language: csharp, lines: [68, 71], category: compilable, verified: false}
+      - {index: 4, language: csharp, lines: [74, 82], category: compilable, verified: false}
+      - {index: 5, language: csharp, lines: [89, 94], category: compilable, verified: false}
+      - {index: 6, language: csharp, lines: [97, 105], category: compilable, verified: false}
+      - {index: 7, language: csharp, lines: [116, 127], category: compilable, verified: false}
+      - {index: 8, language: csharp, lines: [130, 138], category: compilable, verified: false}
+      - {index: 9, language: csharp, lines: [142, 146], category: compilable, verified: false}
+      - {index: 10, language: powershell, lines: [155, 173]}
   - path: ".github/skills/corvus-standalone-evaluator/SKILL.md"
     blocks:
       - {index: 0, language: csharp, lines: [31, 34], category: compilable, verified: false}

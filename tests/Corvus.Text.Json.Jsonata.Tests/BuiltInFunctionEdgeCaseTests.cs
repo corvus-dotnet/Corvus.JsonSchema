@@ -283,7 +283,7 @@ public class BuiltInFunctionEdgeCaseTests
         StringAssert.Contains(result, "\"groups\"");
     }
 
-    // ─── $formatNumber: XPath picture formatting (FormatNumberXPath, 486 lines) ──
+    // ─── $formatNumber: XPath picture formatting (FormatNumberPicture) ──
 
     [TestMethod]
     public void FormatNumber_BasicDecimal()
@@ -2017,9 +2017,9 @@ public class BuiltInFunctionEdgeCaseTests
     [TestMethod]
     public void FormatNumber_HashWithExponent_MinIntZeroMaxFracZero()
     {
-        // Picture "#e0" → minInt=0, maxFrac=0, expPresent=true
-        // Code sets minFrac=1, maxFrac=1 via 4917-4918
-        Assert.AreEqual("\"0e2\"", Eval("""$formatNumber(42, "#e0")"""));
+        // Picture "#e0" → minInt=0, maxFrac=0, expPresent=true, so minFrac=maxFrac=1 and the
+        // separator is kept for the fractional digit (jsonata-js #891 gives "0.e2").
+        Assert.AreEqual("\"0.4e2\"", Eval("""$formatNumber(42, "#e0")"""));
     }
 
     // ═══════════════════════════════════════════════════════════════
@@ -2479,14 +2479,21 @@ public class BuiltInFunctionEdgeCaseTests
             Eval("data.items^(val)", "{\"data\":[{\"items\":[{\"val\":3},{\"val\":1}]},{\"items\":[{\"val\":2}]}]}"));
     }
 
-    // --- BF FormatNumber runtime exponent paths ---
-    // (BuiltInFunctions lines 4917-4918 expPresent branch, 5062-5087 exponent calc)
+    // --- $formatNumber with a picture computed at run time: exponent paths ---
 
     [TestMethod]
     public void FormatNumber_RuntimePath_ExponentHash()
     {
-        // Non-constant "#e0" → BF runtime path, triggers expPresent branch at 4917
-        Assert.AreEqual("\"0.e2\"", Eval("$formatNumber(42, prefix & \"#e0\")", "{\"prefix\":\"\"}"));
+        // A picture computed at run time formats as the same constant picture does. XPath F&O
+        // §4.7.4 requires one fractional digit for '#e0', so the separator stays (as for '#.e0').
+        // jsonata-js gives "0.e2" here, removing the digit instead of the separator: see
+        // https://github.com/jsonata-js/jsonata/issues/891.
+        Assert.AreEqual("\"0.4e2\"", Eval("$formatNumber(42, prefix & \"#e0\")", "{\"prefix\":\"\"}"));
+        Assert.AreEqual("\"0.4e2\"", Eval("$formatNumber(42, \"#e0\")", "{}"));
+        Assert.AreEqual("\"0.4e2\"", Eval("$formatNumber(42, \"##e0\")", "{}"));
+        Assert.AreEqual("\"0.5e4\"", Eval("$formatNumber(4567, \"#,###e0\")", "{}"));
+        Assert.AreEqual("\"0.4e2\"", Eval("$formatNumber(42, \"#.e0\")", "{}"));
+        Assert.AreEqual("\"4e1\"", Eval("$formatNumber(42, \"0e0\")", "{}"));
     }
 
     [TestMethod]
@@ -3375,14 +3382,14 @@ public class BuiltInFunctionEdgeCaseTests
     }
 
     [TestMethod]
-    public void FormatNumberRuntime_NoDigitChars_ThrowsD3085()
+    public void FormatNumberRuntime_NoDigitChars_ThrowsD3086()
     {
-        // Reference implementation bug: crashes with code: undefined.
-        // Our D3085 is the correct behavior per XPath/XQuery spec.
+        // A picture with no active characters: jsonata-js 2.2.2 raises D3086 (issue786.json),
+        // for a picture computed at run time as for a constant one.
         EvalThrows(
             "$formatNumber(42, $string(pic))",
             """{"pic":"---"}""",
-            "D3085");
+            "D3086");
     }
 
     [TestMethod]

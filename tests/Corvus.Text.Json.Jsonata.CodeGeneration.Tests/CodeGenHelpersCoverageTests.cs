@@ -4048,8 +4048,9 @@ public class CodeGenHelpersCoverageTests
     [TestMethod]
     public void CG_FormatNumber_MinIntZero_WithExp()
     {
-        // Picture "#e0" → minInt=0, maxFrac=0, expPresent → hits BF 4915-4919
-        AssertCgAndRtMatch("""$formatNumber(42, "#e0")""", "{}", "\"0e2\"");
+        // Picture "#e0" → minInt=0, maxFrac=0, expPresent → minFrac=maxFrac=1, so the
+        // separator is kept for the fractional digit (jsonata-js #891 gives "0.e2").
+        AssertCgAndRtMatch("""$formatNumber(42, "#e0")""", "{}", "\"0.4e2\"");
     }
 
     // ─── $formatNumber exponent padding (BF 4938-4946) ──

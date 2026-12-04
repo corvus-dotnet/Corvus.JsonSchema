@@ -35,6 +35,12 @@ using var doc = ParsedJsonDocument<JsonElement>.Parse(data);
 JsonElement result = JsonataEvaluator.Default.Evaluate(expression, doc.RootElement);
 ```
 
+### Validation Without Evaluation
+```csharp
+// Throws JsonataException with an S0xxx code if the expression is invalid; never evaluates it
+JsonataEvaluator.Default.Validate(expression);
+```
+
 ### Code-Generated Evaluation
 ```csharp
 // Source generator takes a .jsonata FILE path, not an inline expression
@@ -48,6 +54,7 @@ JsonElement result = TotalPrice.Evaluate(doc.RootElement, workspace);
 
 ### Key Notes
 - User-defined functions may shadow built-ins; compilation preserves runtime fallback
+- Errors jsonata-js raises at evaluation (T and D codes, e.g. a built-in called with the wrong number of arguments, a bad constant `$formatNumber` picture, duplicate object keys) must be raised when that part is evaluated, never by the compiler or the code generator: a branch that does not run must not fail. Precompute if you like, but defer the throw. `Validate` depends on this, and `ValidateTests` checks it over the whole suite
 - Individual test cases have 10-second timeout for runaway recursion
 - Conformance tests: `dotnet test --project tests\Corvus.Text.Json.Jsonata.Tests --filter "TestCategory!=failing&TestCategory!=outerloop"`
 - Code-gen tests tagged: `codegen-conformance` and `codegen-edge`
