@@ -797,6 +797,77 @@ public sealed class JsonataEvaluator
     }
 
     /// <summary>
+    /// Checks that a JSONata expression is valid, without evaluating it.
+    /// </summary>
+    /// <param name="expression">The JSONata expression string.</param>
+    /// <exception cref="JsonataException">
+    /// The expression is not valid. <see cref="JsonataException.Code"/> is the static error code
+    /// (<c>S0xxx</c>) and <see cref="JsonataException.Position"/> is where it was found.
+    /// </exception>
+    /// <exception cref="ArgumentException">
+    /// A regular expression literal in the expression is not a pattern that
+    /// <see cref="System.Text.RegularExpressions.Regex"/> can parse. On .NET 5 and later this is a
+    /// <c>System.Text.RegularExpressions.RegexParseException</c>.
+    /// </exception>
+    /// <remarks>
+    /// <para>
+    /// This raises the errors that jsonata-js raises when it builds an expression: syntax errors,
+    /// and errors in function signatures. It needs no input data. It also rejects a function
+    /// signature that uses a type letter JSONata does not define, which jsonata-js accepts
+    /// although no call to the function can succeed.
+    /// </para>
+    /// <para>
+    /// An expression that passes may still raise an error when it is evaluated, depending on its
+    /// input: a type error (<c>T</c> codes), or an error from a function (<c>D</c> codes). For example,
+    /// <c>$abs(reading ?? 'missing') + 1</c> is valid, but evaluating it against <c>{}</c> raises
+    /// <c>T0410</c>. Such an error is never raised here, even when it is certain once the call runs,
+    /// because a call that is not evaluated does not raise it.
+    /// </para>
+    /// <para>
+    /// The expression is compiled and the result is cached in the same way as
+    /// <see cref="Evaluate(string, JsonElement, int, int)"/>, so evaluating it afterwards does not
+    /// compile it again. An expression that is not valid is not cached.
+    /// </para>
+    /// </remarks>
+    public void Validate(string expression)
+    {
+        this.GetOrCompile(expression);
+    }
+
+    /// <summary>
+    /// Checks that a JSONata expression provided as UTF-8 bytes is valid, without evaluating it.
+    /// </summary>
+    /// <param name="utf8Expression">The JSONata expression as UTF-8 bytes.</param>
+    /// <param name="cacheKey">
+    /// Optional cache key. When non-null, the compiled expression is stored under this key, as by
+    /// <see cref="Evaluate(byte[], JsonElement, JsonWorkspace, string?, int, int)"/>. When <c>null</c>,
+    /// nothing is cached.
+    /// </param>
+    /// <exception cref="JsonataException">
+    /// The expression is not valid. <see cref="JsonataException.Code"/> is the static error code
+    /// (<c>S0xxx</c>) and <see cref="JsonataException.Position"/> is where it was found.
+    /// </exception>
+    /// <exception cref="ArgumentException">
+    /// A regular expression literal in the expression is not a pattern that
+    /// <see cref="System.Text.RegularExpressions.Regex"/> can parse. On .NET 5 and later this is a
+    /// <c>System.Text.RegularExpressions.RegexParseException</c>.
+    /// </exception>
+    /// <remarks>
+    /// This raises the same errors as <see cref="Validate(string)"/>.
+    /// </remarks>
+    public void Validate(byte[] utf8Expression, string? cacheKey = null)
+    {
+        if (cacheKey is not null)
+        {
+            this.GetOrCompile(cacheKey, utf8Expression);
+        }
+        else
+        {
+            FunctionalCompiler.Compile(Parser.Parse(utf8Expression));
+        }
+    }
+
+    /// <summary>
     /// Clears the compiled expression cache, freeing memory used by cached delegate trees.
     /// </summary>
     /// <remarks>

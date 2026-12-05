@@ -178,6 +178,28 @@ internal ref struct Parser
     }
 
     /// <summary>
+    /// Creates the node for a regular expression literal, compiling its pattern.
+    /// </summary>
+    /// <remarks>
+    /// jsonata-js compiles a regular expression literal when it builds the expression. Compiling
+    /// it here does the same for the runtime compiler, <c>JsonataEvaluator.Validate</c> and the
+    /// code generator: a pattern that <see cref="System.Text.RegularExpressions.Regex"/>
+    /// cannot parse raises its <see cref="ArgumentException"/> when the expression is parsed.
+    /// </remarks>
+    private static RegexNode CreateRegexNode(Token token)
+    {
+        string pattern = token.RegexPattern ?? string.Empty;
+        string flags = token.RegexFlags ?? string.Empty;
+        return new RegexNode
+        {
+            Pattern = pattern,
+            Flags = flags,
+            Regex = new System.Text.RegularExpressions.Regex(pattern, RegexNode.OptionsFor(flags)),
+            Position = token.Position,
+        };
+    }
+
+    /// <summary>
     /// Null denotation — handles prefix operators and terminals.
     /// </summary>
     private JsonataNode Nud(Token token)
@@ -189,12 +211,7 @@ internal ref struct Parser
             TokenType.Number => new NumberNode { Value = token.NumericValue, Position = token.Position },
             TokenType.String => new StringNode { Value = token.Value!, Position = token.Position },
             TokenType.Value => new ValueNode { Value = token.Value!, Position = token.Position },
-            TokenType.Regex => new RegexNode
-            {
-                Pattern = token.RegexPattern ?? string.Empty,
-                Flags = token.RegexFlags ?? string.Empty,
-                Position = token.Position,
-            },
+            TokenType.Regex => CreateRegexNode(token),
             TokenType.Operator => this.NudOperator(token),
             TokenType.End => throw new JsonataException(
                 "S0207",

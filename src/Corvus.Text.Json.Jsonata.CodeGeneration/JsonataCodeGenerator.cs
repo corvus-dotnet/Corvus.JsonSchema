@@ -2479,6 +2479,8 @@ public static class JsonataCodeGenerator
             StringBuilder sb, ObjectConstructorNode objCtor, string currentVar,
             string indent, string wsVar)
         {
+            FallBackIfDuplicateLiteralKeys(objCtor);
+
             // Single-pair groupby: both key and value are simple property names.
             if (objCtor.Pairs.Count == 1)
             {
@@ -2747,6 +2749,8 @@ public static class JsonataCodeGenerator
             // For StringNode keys (literal keys): use ApplyChainStep with EmitObjectConstructor lambda.
             if (computedStep is ObjectConstructorNode objCtor)
             {
+                FallBackIfDuplicateLiteralKeys(objCtor);
+
                 // Single-pair with both simple name nodes: use specialized fused groupby helper
                 if (objCtor.Pairs.Count == 1
                     && TryGetSimpleNameNode(objCtor.Pairs[0].Key, out string? keyName)
@@ -3186,10 +3190,46 @@ public static class JsonataCodeGenerator
                         }
                     }
 
-                    return true;
+                    // Duplicate keys raise D1009 when the constructor is evaluated, so an object
+                    // that has them is not a constant.
+                    return !HasDuplicateLiteralKeys(obj);
 
                 default:
                     return false;
+            }
+        }
+
+        /// <summary>
+        /// Determines whether two pairs of an object constructor have the same string-literal key.
+        /// </summary>
+        private static bool HasDuplicateLiteralKeys(ObjectConstructorNode obj)
+        {
+            HashSet<string>? keys = null;
+            for (int i = 0; i < obj.Pairs.Count; i++)
+            {
+                if (obj.Pairs[i].Key is StringNode key)
+                {
+                    keys ??= new HashSet<string>(StringComparer.Ordinal);
+                    if (!keys.Add(key.Value))
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// Falls back to the runtime evaluator for an object constructor with duplicate
+        /// string-literal keys, which raises D1009 when the constructor is evaluated, as
+        /// jsonata-js does. The inline emitters do not check for duplicate keys.
+        /// </summary>
+        private static void FallBackIfDuplicateLiteralKeys(ObjectConstructorNode obj)
+        {
+            if (HasDuplicateLiteralKeys(obj))
+            {
+                throw new FallbackException();
             }
         }
 
@@ -4104,6 +4144,8 @@ public static class JsonataCodeGenerator
             StringBuilder sb, PathNode path, ObjectConstructorNode objCtor,
             string indent, string dataVar, string wsVar)
         {
+            FallBackIfDuplicateLiteralKeys(objCtor);
+
             // Build chain field for prefix NameNode steps
             int chainLen = path.Steps.Count - 1;
             string[] chainNames = new string[chainLen];
@@ -4274,6 +4316,8 @@ public static class JsonataCodeGenerator
             StringBuilder sb, ObjectConstructorNode objCtor, string chainField,
             string[] keyLiterals, int n, string indent, string dataVar, string wsVar)
         {
+            FallBackIfDuplicateLiteralKeys(objCtor);
+
             int lambdaIdx = _lambdaCounter++;
             string elParam = $"__el_{lambdaIdx}";
             string wsParam = $"__ws_{lambdaIdx}";
@@ -4332,6 +4376,8 @@ public static class JsonataCodeGenerator
         private string EmitObjectConstructor(
             StringBuilder sb, ObjectConstructorNode obj, string indent, string dataVar, string wsVar)
         {
+            FallBackIfDuplicateLiteralKeys(obj);
+
             foreach ((JsonataNode key, _) in obj.Pairs)
             {
                 if (key is not StringNode and not NameNode)
@@ -4728,8 +4774,8 @@ public static class JsonataCodeGenerator
             {
                 // Existing functions
                 "sum" => TryEmitSumDoubleFusion(sb, func, indent, dataVar, wsVar)
-                         ?? EmitBuiltinUnaryOrError(sb, func, indent, dataVar, wsVar, "Sum", "sum"),
-                "count" => EmitBuiltinUnaryOrError(sb, func, indent, dataVar, wsVar, "Count", "count"),
+                         ?? EmitBuiltinUnaryOrFallback(sb, func, indent, dataVar, wsVar, "Sum"),
+                "count" => EmitBuiltinUnaryOrFallback(sb, func, indent, dataVar, wsVar, "Count"),
                 "string" => EmitBuiltinString(sb, func, indent, dataVar, wsVar),
                 "boolean" => EmitBuiltinBoolean(sb, func, indent, dataVar, wsVar, negate: false),
                 "not" => EmitBuiltinBoolean(sb, func, indent, dataVar, wsVar, negate: true),
@@ -4745,11 +4791,11 @@ public static class JsonataCodeGenerator
                 "length" => EmitBuiltinUnary(sb, func, indent, dataVar, wsVar, "Length"),
                 "number" => EmitBuiltinContextOptional(sb, func, indent, dataVar, wsVar, "Number"),
                 "max" => TryEmitAggregationChainFusion(sb, func, indent, dataVar, wsVar, "MaxOverChainDouble")
-                         ?? EmitBuiltinUnaryOrError(sb, func, indent, dataVar, wsVar, "Max", "max"),
+                         ?? EmitBuiltinUnaryOrFallback(sb, func, indent, dataVar, wsVar, "Max"),
                 "min" => TryEmitAggregationChainFusion(sb, func, indent, dataVar, wsVar, "MinOverChainDouble")
-                         ?? EmitBuiltinUnaryOrError(sb, func, indent, dataVar, wsVar, "Min", "min"),
+                         ?? EmitBuiltinUnaryOrFallback(sb, func, indent, dataVar, wsVar, "Min"),
                 "average" => TryEmitAggregationChainFusion(sb, func, indent, dataVar, wsVar, "AverageOverChainDouble")
-                             ?? EmitBuiltinUnaryOrError(sb, func, indent, dataVar, wsVar, "Average", "average"),
+                             ?? EmitBuiltinUnaryOrFallback(sb, func, indent, dataVar, wsVar, "Average"),
 
                 // Phase 1b: Math functions
                 "abs" => EmitBuiltinUnary(sb, func, indent, dataVar, wsVar, "Abs"),
@@ -4948,16 +4994,16 @@ public static class JsonataCodeGenerator
         }
 
         /// <summary>
-        /// Emits a unary function call. For wrong arg counts, emits T0410 throw at compile time.
+        /// Emits a unary function call. A call with the wrong number of arguments falls back to the
+        /// runtime evaluator, which raises T0410 when the call is evaluated, as jsonata-js does.
         /// </summary>
-        private string EmitBuiltinUnaryOrError(
+        private string EmitBuiltinUnaryOrFallback(
             StringBuilder sb, FunctionCallNode func, string indent, string dataVar,
-            string wsVar, string helperName, string funcName)
+            string wsVar, string helperName)
         {
             if (func.Arguments.Count != 1)
             {
-                // Emit the error inline — same as runtime
-                throw new JsonataException("T0410", SR.Format(SR.T0410_ArgumentsDoNotMatchSignature, funcName), 0);
+                throw new FallbackException();
             }
 
             string arg = EmitExpression(sb, func.Arguments[0], indent, dataVar, wsVar);
@@ -5133,10 +5179,9 @@ public static class JsonataCodeGenerator
             StringBuilder sb, FunctionCallNode func, string indent, string dataVar,
             string wsVar, bool negate)
         {
-            string funcName = negate ? "not" : "boolean";
             if (func.Arguments.Count != 1)
             {
-                throw new JsonataException("T0410", SR.Format(SR.T0410_ArgumentsDoNotMatchSignature, funcName), 0);
+                throw new FallbackException();
             }
 
             string arg = EmitExpression(sb, func.Arguments[0], indent, dataVar, wsVar);
@@ -5378,6 +5423,8 @@ public static class JsonataCodeGenerator
 
             // Cache the picture when it's a constant string and no options arg is present.
             // When options are provided they may reference runtime data, so fall back.
+            // The picture is parsed on first use, not in a static initializer: a picture that does
+            // not parse raises its error only when $formatNumber is called with a defined number.
             if (func.Arguments.Count == 2 && func.Arguments[1] is StringNode picNode)
             {
                 string arg0 = EmitExpression(sb, func.Arguments[0], indent, dataVar, wsVar);
@@ -5386,10 +5433,10 @@ public static class JsonataCodeGenerator
                 string picField = $"s_fp{_fmtPicFieldCounter++}";
                 string escapedPic = EscapeStringLiteral(picNode.Value);
                 _staticFieldDeclarations.Add(
-                    $"private static readonly CachedFormatNumberPicture {picField} = {H}.CreateFormatNumberPicture(\"{escapedPic}\");");
+                    $"private static CachedFormatNumberPicture? {picField};");
 
                 string v = NextVar();
-                L(sb, indent, $"var {v} = {H}.FormatNumberPreParsed({arg0}, {picField}, {wsVar});");
+                L(sb, indent, $"var {v} = {H}.FormatNumberPreParsed({arg0}, ref {picField}, \"{escapedPic}\", {wsVar});");
                 return v;
             }
 
@@ -6411,7 +6458,7 @@ public static class JsonataCodeGenerator
 
             if (func.Arguments.Count != 2)
             {
-                throw new JsonataException("T0410", SR.Format(SR.T0410_ArgumentsDoNotMatchSignature, "single"), 0);
+                throw new FallbackException();
             }
 
             // 2-arg form: $single(array, predicate)
@@ -6514,11 +6561,6 @@ public static class JsonataCodeGenerator
             // 2-arg context form uses ~> which we handle as context-implied
             if (func.Arguments.Count < 2 || func.Arguments.Count > 4)
             {
-                if (func.Arguments.Count is 0 or 1)
-                {
-                    throw new JsonataException("T0410", SR.T0410_ReplaceExpects3Or4Arguments, 0);
-                }
-
                 throw new FallbackException();
             }
 
@@ -6591,7 +6633,7 @@ public static class JsonataCodeGenerator
             // $match(str, pattern [, limit]) — 1-arg context-implied, 2-arg, or 3-arg
             if (func.Arguments.Count < 1 || func.Arguments.Count > 3)
             {
-                throw new JsonataException("T0410", SR.T0410_MatchExpects13Arguments, 0);
+                throw new FallbackException();
             }
 
             // Determine which argument is the regex pattern

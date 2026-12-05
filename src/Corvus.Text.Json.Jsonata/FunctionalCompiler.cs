@@ -404,11 +404,36 @@ internal static class FunctionalCompiler
                     }
                 }
 
-                return true;
+                // Duplicate keys raise D1009 when the constructor is evaluated, so an object
+                // that has them is not a constant: the general path reports the error.
+                return !HasDuplicateConstantKeys(obj);
 
             default:
                 return false;
         }
+    }
+
+    /// <summary>
+    /// Determines whether two pairs of an object constructor whose keys are all string
+    /// literals have the same key.
+    /// </summary>
+    private static bool HasDuplicateConstantKeys(ObjectConstructorNode obj)
+    {
+        if (obj.Pairs.Count < 2)
+        {
+            return false;
+        }
+
+        var keys = new HashSet<string>(StringComparer.Ordinal);
+        for (int i = 0; i < obj.Pairs.Count; i++)
+        {
+            if (!keys.Add(((StringNode)obj.Pairs[i].Key).Value))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /// <summary>
@@ -7027,6 +7052,7 @@ internal static class FunctionalCompiler
             && fusionPath.Steps[^1] is ObjectConstructorNode fusionObj
             && fusionObj.Pairs.Count > 0
             && fusionObj.Pairs.All(p => p.Key is StringNode)
+            && !HasDuplicateConstantKeys(fusionObj)
             && GetStepAnnotations(fusionPath.Steps[^1]) is null
             && GetStepAnnotations(fusionPath)?.Group is null)
         {
@@ -7203,20 +7229,7 @@ internal static class FunctionalCompiler
             values[i] = Compile(objNode.Pairs[i].Value);
         }
 
-        // Validate no duplicate keys at compile time
-        for (int i = 0; i < keyStrings.Length; i++)
-        {
-            for (int j = i + 1; j < keyStrings.Length; j++)
-            {
-                if (keyStrings[i] == keyStrings[j])
-                {
-                    throw new JsonataException(
-                        "D1009",
-                        SR.Format(SR.D1009_MultipleKeyDefinitionsEvaluateToSameKey, keyStrings[i]),
-                        0);
-                }
-            }
-        }
+        Debug.Assert(!HasDuplicateConstantKeys(objNode), "The caller sends an object with duplicate keys to the general path.");
 
         return (in JsonElement input, Environment env) =>
         {
@@ -7371,7 +7384,9 @@ internal static class FunctionalCompiler
         // and the duplicate-detection dictionary entirely.
         bool allKeysConstant = obj.Pairs.All(p => p.Key is StringNode);
 
-        if (allKeysConstant && obj.Pairs.Count > 0)
+        // Duplicate keys raise D1009 when the constructor is evaluated, which the
+        // general path checks.
+        if (allKeysConstant && obj.Pairs.Count > 0 && !HasDuplicateConstantKeys(obj))
         {
             return CompileObjectConstructorConstantKeys(obj);
         }
@@ -7541,20 +7556,7 @@ internal static class FunctionalCompiler
             values[i] = Compile(obj.Pairs[i].Value);
         }
 
-        // Validate no duplicate keys at compile time
-        for (int i = 0; i < keyStrings.Length; i++)
-        {
-            for (int j = i + 1; j < keyStrings.Length; j++)
-            {
-                if (keyStrings[i] == keyStrings[j])
-                {
-                    throw new JsonataException(
-                        "D1009",
-                        SR.Format(SR.D1009_MultipleKeyDefinitionsEvaluateToSameKey, keyStrings[i]),
-                        0);
-                }
-            }
-        }
+        Debug.Assert(!HasDuplicateConstantKeys(obj), "The caller sends an object with duplicate keys to the general path.");
 
         return (in JsonElement input, Environment env) =>
         {
@@ -7620,6 +7622,96 @@ internal static class FunctionalCompiler
         public readonly int[]? SeenPairIndices = seenPairIndices;
         public readonly JsonElement Input = input;
         public readonly Environment Env = env;
+    }
+
+    /// <summary>
+    /// Compiles a call to a built-in function.
+    /// </summary>
+    /// <param name="name">The function's name, without the <c>$</c>.</param>
+    /// <param name="compiler">The built-in function's compiler.</param>
+    /// <param name="args">The compiled arguments.</param>
+    /// <returns>The compiled call.</returns>
+    /// <remarks>
+    /// <para>
+    /// The expression may bind the name to a function of its own, which then shadows the
+    /// built-in, so the call checks the environment first.
+    /// </para>
+    /// <para>
+    /// The built-in compilers check the number of arguments. jsonata-js raises that error when
+    /// the call is evaluated, after its arguments, so a call that is never evaluated (in a branch
+    /// that does not run, or to a name the expression rebinds to its own function) is valid.
+    /// When the compiler rejects the call, the result evaluates the arguments in order and then
+    /// raises the error.
+    /// </para>
+    /// <para>
+    /// The paths that compile a built-in only when it is called (a built-in passed as a value, in
+    /// <see cref="CreateBuiltInLambda"/>, and partial application) call the compiler directly.
+    /// The first relies on the arity error to retry with fewer arguments.
+    /// </para>
+    /// </remarks>
+    private static ExpressionEvaluator CompileBuiltInCall(
+        string name,
+        Func<ExpressionEvaluator[], ExpressionEvaluator> compiler,
+        ExpressionEvaluator[] args)
+    {
+        ExpressionEvaluator builtInEval;
+        try
+        {
+            builtInEval = compiler(args);
+        }
+        catch (JsonataException ex)
+        {
+            builtInEval = (in JsonElement input, Environment env) =>
+            {
+                for (int i = 0; i < args.Length; i++)
+                {
+                    args[i](input, env);
+                }
+
+                throw ex.Recreate();
+            };
+        }
+
+        return (in JsonElement input, Environment env) =>
+        {
+            // Runtime scope check: if the variable is rebound to a lambda,
+            // the user's function shadows the built-in
+            if (env.TryLookup(name, out Sequence rebound) && rebound.IsLambda)
+            {
+                int argCount = args.Length;
+                var evalArgs = ArrayPool<Sequence>.Shared.Rent(argCount);
+                for (int i = 0; i < argCount; i++)
+                {
+                    evalArgs[i] = args[i](input, env);
+                }
+
+                try
+                {
+                    return rebound.Lambda!.Invoke(evalArgs, argCount, input, env);
+                }
+                finally
+                {
+                    evalArgs.AsSpan(0, argCount).Clear();
+                    ArrayPool<Sequence>.Shared.Return(evalArgs);
+                }
+            }
+
+            return builtInEval(input, env);
+        };
+    }
+
+    private static bool TryParseFormatNumberPicture(string picture, JsonElement options, out FormatNumberPicture parsed)
+    {
+        try
+        {
+            parsed = FormatNumberPicture.Parse(picture, options);
+            return true;
+        }
+        catch (JsonataException)
+        {
+            parsed = default;
+            return false;
+        }
     }
 
     private static ExpressionEvaluator CompileFunctionCall(FunctionCallNode func)
@@ -7732,9 +7824,10 @@ internal static class FunctionalCompiler
                 fmtOptions = JsonElement.ParseValue(optUtf8);
             }
 
-            if (optionsAreConstant)
+            // A picture that does not parse is not an error until $formatNumber is called
+            // with a defined number, so leave it to the general path.
+            if (optionsAreConstant && TryParseFormatNumberPicture(fmtPicNode.Value, fmtOptions, out FormatNumberPicture parsedPic))
             {
-                FormatNumberPicture parsedPic = FormatNumberPicture.Parse(fmtPicNode.Value, fmtOptions);
                 var numArg = Compile(func.Arguments[0]);
                 return CompilePreParsedFormatNumber(numArg, parsedPic);
             }
@@ -7775,35 +7868,7 @@ internal static class FunctionalCompiler
             var builtIn = BuiltInFunctions.TryGetCompiler(varProc.Name);
             if (builtIn is not null)
             {
-                var builtInEval = builtIn(args);
-                string varName = varProc.Name;
-
-                return (in JsonElement input, Environment env) =>
-                {
-                    // Runtime scope check: if the variable is rebound to a lambda,
-                    // the user's function shadows the built-in
-                    if (env.TryLookup(varName, out Sequence rebound) && rebound.IsLambda)
-                    {
-                        int argCount = args.Length;
-                        var evalArgs = ArrayPool<Sequence>.Shared.Rent(argCount);
-                        for (int i = 0; i < argCount; i++)
-                        {
-                            evalArgs[i] = args[i](input, env);
-                        }
-
-                        try
-                        {
-                            return rebound.Lambda!.Invoke(evalArgs, argCount, input, env);
-                        }
-                        finally
-                        {
-                            evalArgs.AsSpan(0, argCount).Clear();
-                            ArrayPool<Sequence>.Shared.Return(evalArgs);
-                        }
-                    }
-
-                    return builtInEval(input, env);
-                };
+                return CompileBuiltInCall(varProc.Name, builtIn, args);
             }
         }
 
@@ -8015,7 +8080,7 @@ internal static class FunctionalCompiler
                     var allArgEvals = new ExpressionEvaluator[originalArgEvals.Length + 1];
                     allArgEvals[0] = lhsEval;
                     Array.Copy(originalArgEvals, 0, allArgEvals, 1, originalArgEvals.Length);
-                    return builtIn(allArgEvals);
+                    return CompileBuiltInCall(varProc.Name, builtIn, allArgEvals);
                 }
             }
 
@@ -8088,7 +8153,7 @@ internal static class FunctionalCompiler
             var builtIn = BuiltInFunctions.TryGetCompiler(bareVar.Name);
             if (builtIn is not null)
             {
-                return builtIn([lhsEval]);
+                return CompileBuiltInCall(bareVar.Name, builtIn, [lhsEval]);
             }
         }
 
@@ -8755,21 +8820,7 @@ internal static class FunctionalCompiler
 
     private static ExpressionEvaluator CompileRegex(RegexNode regex)
     {
-        RegexOptions options = RegexOptions.None;
-        foreach (char flag in regex.Flags)
-        {
-            switch (flag)
-            {
-                case 'i':
-                    options |= RegexOptions.IgnoreCase;
-                    break;
-                case 'm':
-                    options |= RegexOptions.Multiline;
-                    break;
-            }
-        }
-
-        var compiledRegex = new Regex(regex.Pattern, options);
+        Regex compiledRegex = regex.Regex;
         return (in JsonElement input, Environment env) => new Sequence(compiledRegex);
     }
 

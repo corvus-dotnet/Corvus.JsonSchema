@@ -93,6 +93,20 @@ public class SourceGeneratorDiagnosticTests
         Assert.AreEqual(DiagnosticSeverity.Error, diag.Severity);
     }
 
+    [TestMethod]
+    public void JASG003_WhenARegexLiteralIsInvalid()
+    {
+        // Without this, the build succeeds and the generated type's static Regex field
+        // throws TypeInitializationException on first use.
+        GeneratorDriverRunResult result = RunGenerator(
+            SourceWithAttribute,
+            jsonataFiles: [new InMemoryAdditionalText("test.jsonata", "$match('a', /a{2,1}/)")]);
+
+        Diagnostic diag = (result.Diagnostics).Single(d => d.Id == "JASG003");
+        Assert.AreEqual(DiagnosticSeverity.Error, diag.Severity);
+        StringAssert.Contains(diag.GetMessage(), "test.jsonata");
+    }
+
     // ----- JASG004: Custom function parse error -----
 
     [TestMethod]

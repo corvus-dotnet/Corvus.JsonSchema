@@ -25,6 +25,14 @@ public sealed class JsonataException : Exception
         this.Token = token;
     }
 
+    private JsonataException(JsonataException source)
+        : base(source.Message)
+    {
+        this.Code = source.Code;
+        this.Position = source.Position;
+        this.Token = source.Token;
+    }
+
     /// <summary>Gets the JSONata error code.</summary>
     public string Code { get; }
 
@@ -33,4 +41,11 @@ public sealed class JsonataException : Exception
 
     /// <summary>Gets the token or fragment relevant to the error, if any.</summary>
     public string? Token { get; }
+
+    /// <summary>
+    /// Creates a new exception with the same code, message, position and token, for an error
+    /// that is detected once but raised each time an expression is evaluated.
+    /// </summary>
+    /// <returns>The new exception.</returns>
+    internal JsonataException Recreate() => new(this);
 }

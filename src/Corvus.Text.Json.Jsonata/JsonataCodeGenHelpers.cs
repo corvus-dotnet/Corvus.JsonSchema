@@ -7489,8 +7489,8 @@ public static class JsonataCodeGenHelpers
     }
 
     /// <summary>
-    /// Creates a pre-parsed format-number picture for use with <see cref="FormatNumberPreParsed"/>.
-    /// Called once from a static field initializer in generated code.
+    /// Creates a pre-parsed format-number picture for use with
+    /// <see cref="FormatNumberPreParsed(in JsonElement, CachedFormatNumberPicture, JsonWorkspace)"/>.
     /// </summary>
     public static CachedFormatNumberPicture CreateFormatNumberPicture(string picture, JsonElement options)
     {
@@ -7498,8 +7498,9 @@ public static class JsonataCodeGenHelpers
     }
 
     /// <summary>
-    /// Creates a pre-parsed format-number picture with no options for use with <see cref="FormatNumberPreParsed"/>.
-    /// Called once from a static field initializer in generated code.
+    /// Creates a pre-parsed format-number picture with no options for use with
+    /// <see cref="FormatNumberPreParsed(in JsonElement, CachedFormatNumberPicture, JsonWorkspace)"/>.
+    /// Called by generated code the first time it formats a number with a constant picture.
     /// </summary>
     public static CachedFormatNumberPicture CreateFormatNumberPicture(string picture)
     {
@@ -7533,6 +7534,35 @@ public static class JsonataCodeGenHelpers
         {
             sb.Dispose();
         }
+    }
+
+    /// <summary>
+    /// JSONata <c>$formatNumber</c> with a constant picture, parsed on first use and cached.
+    /// Zero per-call allocations once the picture is cached.
+    /// </summary>
+    /// <param name="input">The number to format.</param>
+    /// <param name="cached">The cache field for the parsed picture.</param>
+    /// <param name="picture">The picture string.</param>
+    /// <param name="workspace">The workspace for the result.</param>
+    /// <returns>The formatted number, or an undefined element if <paramref name="input"/> is undefined.</returns>
+    /// <remarks>
+    /// The picture is parsed only when a number is formatted, so a picture that does not parse
+    /// raises its error when the call is evaluated with a defined number, as in jsonata-js.
+    /// </remarks>
+    public static JsonElement FormatNumberPreParsed(in JsonElement input, ref CachedFormatNumberPicture? cached, string picture, JsonWorkspace workspace)
+    {
+        if (input.IsNullOrUndefined())
+        {
+            return default;
+        }
+
+        if (input.ValueKind != JsonValueKind.Number)
+        {
+            throw new JsonataException("T0410", SR.T0410_FormatNumberFirstArgMustBeANumber, 0);
+        }
+
+        cached ??= CreateFormatNumberPicture(picture);
+        return FormatNumberPreParsed(input, cached, workspace);
     }
 
     /// <summary>
