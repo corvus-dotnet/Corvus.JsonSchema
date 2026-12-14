@@ -151,6 +151,7 @@
     <Compile Include="DateTimeCoverageTests.cs" />
     <Compile Include="JsonElementHashCodeTests.cs" />
     <Compile Include="LeapSecondTests.cs" />
+    <Compile Include="PropertyNameHashTests.cs" />
     <Compile Include="JsonElementHelpersDateTimeTests.cs" />
     <Compile Include="JsonElementHelpersParseNumberTests.cs" />
     <Compile Include="CurrencyBufferOverflowTests.cs" />
