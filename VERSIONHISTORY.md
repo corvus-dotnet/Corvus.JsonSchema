@@ -1,5 +1,21 @@
 # Version History
 
+## V5.8.15
+
+V5.8.15 reads a leap second in a `date-time` or `time` value, and moves to the .NET 10.0.16 packages, which fix two denial-of-service vulnerabilities in System.Text.Json.
+
+### New features
+
+- **A leap second can be read as a date-time or time value.** Since V5.8.6, `date-time` accepts a leap second at 23:59:60 UTC on the 27 days the IERS ended with one, and `time` accepts one whenever the time is 23:59 in UTC. `DateTime`, `DateTimeOffset`, `OffsetDateTime` and `OffsetTime` cannot hold a 60th second, so the existing accessors refuse such a value, and they still do. `HasLeapSecond()` reports whether a value is a valid `date-time` or `time` whose second is 60. `TryGetWithLeapSecond(LeapSecondOptions options, out T value, out bool isLeapSecond)` reads the value, and reads a leap second as `options` says: `NextDay` gives the first instant after the leap second, `LastInstant` the last instant before it that the type can hold, and `Truncate` the 59th second again. `NextDay` and `Truncate` drop the fraction. The offset is kept, so the day is the day as written (`1998-12-31T15:59:60-08:00` reads as `1998-12-31T16:00:00-08:00` under `NextDay`). `isLeapSecond` is true when the value had a leap second. A value without one reads as the `TryGet` accessor reads it, and an invalid value gives `false`. `JsonElement` and `JsonElement.Mutable` read `OffsetDateTime`, `DateTimeOffset`, `DateTime` and `OffsetTime`. Generated V5 types for `date-time` and `time` read the NodaTime type they already give. V4's `JsonDateTime`, `JsonTime` and generated types have the same methods, and a V4 `time` can also be read as a `TimeOnly` on .NET 8 and later. See [Leap Seconds](docs/ParsedJsonDocument.md#leap-seconds) and [#1071](https://github.com/corvus-dotnet/Corvus.JsonSchema/issues/1071).
+
+### Bug fixes
+
+- **A `FormatException` from reading an `OffsetDateTime` or `OffsetDate` names the right type.** `JsonElementHelpers.ParseOffsetDateTime` and `ParseOffsetDate` said the value was not in a supported `OffsetTime` format. See [#1071](https://github.com/corvus-dotnet/Corvus.JsonSchema/issues/1071).
+
+### Other changes
+
+- **The .NET 10 packages move from 10.0.7 to 10.0.16.** System.Text.Json 10.0.7 has two denial-of-service vulnerabilities ([GHSA-mr7c-36pq-2g89](https://github.com/advisories/GHSA-mr7c-36pq-2g89) and [GHSA-jhxf-6qff-p2jg](https://github.com/advisories/GHSA-jhxf-6qff-p2jg)), fixed in 10.0.16. The other packages of that servicing release (System.Text.Encodings.Web, System.IO.Pipelines, Microsoft.Bcl.AsyncInterfaces, Microsoft.Extensions.* and the rest) move with it. The source generators keep the System.Text.Json 8.0.6 they ship for the compiler host, which the advisories do not cover.
+
 ## V5.8.14
 
 V5.8.14 adds `JsonataEvaluator.Validate`, which checks a JSONata expression without evaluating it, and raises JSONata's evaluation-time errors only when the expression that causes them is evaluated.
