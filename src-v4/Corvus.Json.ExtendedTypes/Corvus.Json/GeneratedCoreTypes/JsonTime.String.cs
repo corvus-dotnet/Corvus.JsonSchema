@@ -561,6 +561,45 @@ public readonly partial struct JsonTime
         return false;
     }
 
+    /// <summary>
+    /// Gets a value indicating whether the value is a valid time whose second is <c>60</c> (a leap second).
+    /// </summary>
+    /// <returns><see langword="true"/> if the value is a valid time with a leap second.</returns>
+    public bool HasLeapSecond()
+    {
+        return StandardDateFormat.HasTimeLeapSecond(this);
+    }
+
+    /// <summary>
+    /// Try to get the time value as an <see cref="NodaTime.OffsetTime"/>, reading a leap second (a second of <c>60</c>) as the
+    /// <paramref name="options"/> say.
+    /// </summary>
+    /// <param name="options">How to read a leap second.</param>
+    /// <param name="result">The value as an <see cref="NodaTime.OffsetTime"/>.</param>
+    /// <param name="isLeapSecond"><see langword="true"/> if the value is a valid time whose second is <c>60</c>, read as the
+    /// <paramref name="options"/> say; otherwise <see langword="false"/>.</param>
+    /// <returns><see langword="true"/> if it was possible to get a time value from the instance.</returns>
+    public bool TryGetWithLeapSecond(global::Corvus.Json.LeapSecondOptions options, out NodaTime.OffsetTime result, out bool isLeapSecond)
+    {
+        return StandardDateFormat.TryGetTimeWithLeapSecond(this, options, out result, out isLeapSecond);
+    }
+
+#if NET8_0_OR_GREATER
+    /// <summary>
+    /// Try to get the time value as a <see cref="TimeOnly"/>, reading a leap second (a second of <c>60</c>) as the
+    /// <paramref name="options"/> say.
+    /// </summary>
+    /// <param name="options">How to read a leap second.</param>
+    /// <param name="result">The time of day of the value, as a <see cref="TimeOnly"/>.</param>
+    /// <param name="isLeapSecond"><see langword="true"/> if the value is a valid time whose second is <c>60</c>, read as the
+    /// <paramref name="options"/> say; otherwise <see langword="false"/>.</param>
+    /// <returns><see langword="true"/> if it was possible to get a time value from the instance.</returns>
+    public bool TryGetWithLeapSecond(global::Corvus.Json.LeapSecondOptions options, out TimeOnly result, out bool isLeapSecond)
+    {
+        return StandardDateFormat.TryGetTimeWithLeapSecond(this, options, out result, out isLeapSecond);
+    }
+#endif
+
 #if NET8_0_OR_GREATER
     /// <inheritdoc/>
     public bool TryFormat(Span<char> destination, out int charsWritten, ReadOnlySpan<char> format, IFormatProvider? provider)

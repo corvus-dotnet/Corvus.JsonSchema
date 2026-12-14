@@ -111,6 +111,8 @@ V4 provided a fixed set of well-known types for common JSON values. V5 replaces 
 | `JsonDuration` | `TryGetValue(out Period)` (NodaTime) |
 | `JsonUuid` | `TryGetGuid(out Guid)` |
 
+> **Note**: A leap second (a second of `60`) is read in the same way in both versions. `HasLeapSecond()` and `TryGetWithLeapSecond(LeapSecondOptions, out T, out bool)` keep their names, and `Corvus.Json.LeapSecondOptions` becomes `Corvus.Text.Json.LeapSecondOptions`. See [Leap Seconds](ParsedJsonDocument.md#leap-seconds).
+
 > **Note**: V5's `Utf8UriValue`, `Utf8UriReferenceValue`, `Utf8IriValue`, and `Utf8IriReferenceValue` are `readonly struct` types that hold the parsed URI/IRI as UTF-8 bytes, avoiding UTF-16 string allocations. V5's `BigNumber` provides arbitrary-precision decimal arithmetic beyond `decimal`'s 28-digit limit, and `BigInteger` support allows lossless handling of very large integers.
 
 ### Type coercion

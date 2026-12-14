@@ -67,6 +67,22 @@ internal static class FormatMatchers
         0x11A34, 0x11A47, 0x11A99, 0x11C3F,
         0x11D44, 0x11D45, 0x11D97];
 
+    /// <summary>
+    /// The index of the first digit of the second in an RFC 3339 <c>date-time</c>.
+    /// </summary>
+    internal const int DateTimeSecondIndex = 17;
+
+    /// <summary>
+    /// The index of the first digit of the second in an RFC 3339 <c>full-time</c>.
+    /// </summary>
+    internal const int TimeSecondIndex = 6;
+
+    /// <summary>
+    /// The largest number of bytes <see cref="RewriteLeapSecond"/> writes: a date and time to the second (19), the
+    /// fraction <c>.999999999</c> (10) and a numeric offset (6).
+    /// </summary>
+    internal const int MaximumLeapSecondRewriteLength = 35;
+
     private const int MinutesPerDay = 24 * 60;
 
     private const int LastMinuteOfDay = MinutesPerDay - 1;
@@ -165,6 +181,72 @@ internal static class FormatMatchers
         }
 
         return IsLeapSecondDay(DaysFromCivil(year, month, day) + dayShift);
+    }
+
+    /// <summary>
+    /// Validates that a value is an RFC 3339 <c>date-time</c> whose second is <c>60</c> (a leap second).
+    /// </summary>
+    /// <param name="value">The UTF-8 encoded value.</param>
+    /// <returns><see langword="true"/> if <see cref="MatchDateTime"/> accepts the value and its second is <c>60</c>.</returns>
+    internal static bool MatchLeapSecondDateTime(ReadOnlySpan<byte> value)
+    {
+        return value.Length >= 20 &&
+            value[DateTimeSecondIndex] == (byte)'6' &&
+            value[DateTimeSecondIndex + 1] == (byte)'0' &&
+            MatchDateTime(value);
+    }
+
+    /// <summary>
+    /// Validates that a value is an RFC 3339 <c>full-time</c> whose second is <c>60</c> (a leap second).
+    /// </summary>
+    /// <param name="value">The UTF-8 encoded value.</param>
+    /// <returns><see langword="true"/> if <see cref="MatchTime"/> accepts the value and its second is <c>60</c>.</returns>
+    internal static bool MatchLeapSecondTime(ReadOnlySpan<byte> value)
+    {
+        return value.Length >= 9 &&
+            value[TimeSecondIndex] == (byte)'6' &&
+            value[TimeSecondIndex + 1] == (byte)'0' &&
+            MatchTime(value);
+    }
+
+    /// <summary>
+    /// Writes a leap second (<c>...:60[.fraction]offset</c>) as the second before it: the second is written as
+    /// <c>59</c>, the fraction is dropped, and the offset is kept.
+    /// </summary>
+    /// <param name="value">The UTF-8 encoded value, which <see cref="MatchLeapSecondDateTime"/> or
+    /// <see cref="MatchLeapSecondTime"/> has accepted.</param>
+    /// <param name="secondIndex">The index of the first digit of the second: <see cref="DateTimeSecondIndex"/> or
+    /// <see cref="TimeSecondIndex"/>.</param>
+    /// <param name="lastInstant"><see langword="true"/> to write the fraction <c>.999999999</c>, the last instant of
+    /// the second to the nanosecond, in place of the dropped fraction.</param>
+    /// <param name="destination">The destination, at least <see cref="MaximumLeapSecondRewriteLength"/> bytes long.</param>
+    /// <returns>The number of bytes written.</returns>
+    internal static int RewriteLeapSecond(ReadOnlySpan<byte> value, int secondIndex, bool lastInstant, Span<byte> destination)
+    {
+        value.Slice(0, secondIndex).CopyTo(destination);
+        int written = secondIndex;
+        destination[written++] = (byte)'5';
+        destination[written++] = (byte)'9';
+
+        if (lastInstant)
+        {
+            ".999999999"u8.CopyTo(destination.Slice(written));
+            written += 10;
+        }
+
+        int index = secondIndex + 2;
+        if (value[index] == (byte)'.')
+        {
+            index++;
+            while ((uint)(value[index] - '0') <= 9)
+            {
+                index++;
+            }
+        }
+
+        ReadOnlySpan<byte> offset = value.Slice(index);
+        offset.CopyTo(destination.Slice(written));
+        return written + offset.Length;
     }
 
     /// <summary>

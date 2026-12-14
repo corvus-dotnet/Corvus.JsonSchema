@@ -263,7 +263,7 @@ public static partial class JsonElementHelpers
     {
         if (!TryParseOffsetDateTime(text, out OffsetDateTime value))
         {
-            ThrowHelper.ThrowFormatException(DataType.OffsetTime);
+            ThrowHelper.ThrowFormatException(DataType.OffsetDateTime);
         }
 
         return value;
@@ -377,7 +377,7 @@ public static partial class JsonElementHelpers
     {
         if (!TryParseOffsetDate(text, out OffsetDate value))
         {
-            ThrowHelper.ThrowFormatException(DataType.OffsetTime);
+            ThrowHelper.ThrowFormatException(DataType.OffsetDate);
         }
 
         return value;

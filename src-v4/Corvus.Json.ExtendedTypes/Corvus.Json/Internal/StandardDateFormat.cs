@@ -2,6 +2,8 @@
 // Copyright (c) Endjin Limited. All rights reserved.
 // </copyright>
 
+using System.Text.Json;
+using Corvus.Text.Json.Internal;
 using NodaTime;
 using NodaTime.Calendars;
 using NodaTime.Text;
@@ -176,6 +178,221 @@ public static class StandardDateFormat
         }
 
         return true;
+    }
+
+    /// <summary>
+    /// Gets a value indicating whether a value is a valid <c>date-time</c> whose second is <c>60</c> (a leap second).
+    /// </summary>
+    /// <typeparam name="T">The type of the value.</typeparam>
+    /// <param name="value">The value.</param>
+    /// <returns><see langword="true"/> if the value is a string that is a valid <c>date-time</c> with a leap
+    /// second.</returns>
+    public static bool HasDateTimeLeapSecond<T>(in T value)
+        where T : struct, IJsonValue<T>
+    {
+        return value.ValueKind == JsonValueKind.String &&
+            value.AsString.TryGetValue(MatchLeapSecondDateTime, default(object?), out bool _);
+    }
+
+    /// <summary>
+    /// Gets a value indicating whether a value is a valid <c>time</c> whose second is <c>60</c> (a leap second).
+    /// </summary>
+    /// <typeparam name="T">The type of the value.</typeparam>
+    /// <param name="value">The value.</param>
+    /// <returns><see langword="true"/> if the value is a string that is a valid <c>time</c> with a leap
+    /// second.</returns>
+    public static bool HasTimeLeapSecond<T>(in T value)
+        where T : struct, IJsonValue<T>
+    {
+        return value.ValueKind == JsonValueKind.String &&
+            value.AsString.TryGetValue(MatchLeapSecondTime, default(object?), out bool _);
+    }
+
+    /// <summary>
+    /// Reads a value as an <see cref="OffsetDateTime"/>, reading a leap second (a second of <c>60</c>) as the
+    /// options say.
+    /// </summary>
+    /// <typeparam name="T">The type of the value.</typeparam>
+    /// <param name="value">The value.</param>
+    /// <param name="options">How to read a leap second.</param>
+    /// <param name="result">The value as an <see cref="OffsetDateTime"/>.</param>
+    /// <param name="isLeapSecond"><see langword="true"/> if the value is a valid <c>date-time</c> whose second is
+    /// <c>60</c>, read as the options say; otherwise <see langword="false"/>.</param>
+    /// <returns><see langword="true"/> if the value could be read as an <see cref="OffsetDateTime"/>.</returns>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="options"/> is not a
+    /// <see cref="LeapSecondOptions"/> value.</exception>
+    public static bool TryGetDateTimeWithLeapSecond<T>(in T value, LeapSecondOptions options, out OffsetDateTime result, out bool isLeapSecond)
+        where T : struct, IJsonValue<T>
+    {
+        ValidateLeapSecondOptions(options);
+        isLeapSecond = false;
+        if (value.ValueKind != JsonValueKind.String)
+        {
+            result = default;
+            return false;
+        }
+
+        JsonString text = value.AsString;
+        if (text.TryGetValue(DateTimeParser, default(object?), out result))
+        {
+            return true;
+        }
+
+        if (text.TryGetValue(LeapSecondDateTimeParser, options, out result))
+        {
+            isLeapSecond = true;
+            return true;
+        }
+
+        result = default;
+        return false;
+    }
+
+    /// <summary>
+    /// Reads a value as an <see cref="OffsetTime"/>, reading a leap second (a second of <c>60</c>) as the options
+    /// say.
+    /// </summary>
+    /// <typeparam name="T">The type of the value.</typeparam>
+    /// <param name="value">The value.</param>
+    /// <param name="options">How to read a leap second.</param>
+    /// <param name="result">The value as an <see cref="OffsetTime"/>.</param>
+    /// <param name="isLeapSecond"><see langword="true"/> if the value is a valid <c>time</c> whose second is
+    /// <c>60</c>, read as the options say; otherwise <see langword="false"/>.</param>
+    /// <returns><see langword="true"/> if the value could be read as an <see cref="OffsetTime"/>.</returns>
+    /// <remarks>
+    /// A time has no day, so under <see cref="LeapSecondOptions.NextDay"/> <c>23:59:60Z</c> reads as
+    /// <c>00:00:00Z</c>.
+    /// </remarks>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="options"/> is not a
+    /// <see cref="LeapSecondOptions"/> value.</exception>
+    public static bool TryGetTimeWithLeapSecond<T>(in T value, LeapSecondOptions options, out OffsetTime result, out bool isLeapSecond)
+        where T : struct, IJsonValue<T>
+    {
+        ValidateLeapSecondOptions(options);
+        isLeapSecond = false;
+        if (value.ValueKind != JsonValueKind.String)
+        {
+            result = default;
+            return false;
+        }
+
+        JsonString text = value.AsString;
+        if (text.TryGetValue(TimeParser, default(object?), out result))
+        {
+            return true;
+        }
+
+        if (text.TryGetValue(LeapSecondTimeParser, options, out result))
+        {
+            isLeapSecond = true;
+            return true;
+        }
+
+        result = default;
+        return false;
+    }
+
+#if NET8_0_OR_GREATER
+    /// <summary>
+    /// Reads a value as a <see cref="TimeOnly"/>, reading a leap second (a second of <c>60</c>) as the options say.
+    /// </summary>
+    /// <typeparam name="T">The type of the value.</typeparam>
+    /// <param name="value">The value.</param>
+    /// <param name="options">How to read a leap second.</param>
+    /// <param name="result">The time of day of the value, as a <see cref="TimeOnly"/>.</param>
+    /// <param name="isLeapSecond"><see langword="true"/> if the value is a valid <c>time</c> whose second is
+    /// <c>60</c>, read as the options say; otherwise <see langword="false"/>.</param>
+    /// <returns><see langword="true"/> if the value could be read as a <see cref="TimeOnly"/>.</returns>
+    /// <remarks>
+    /// A time has no day, so under <see cref="LeapSecondOptions.NextDay"/> <c>23:59:60Z</c> reads as
+    /// <c>00:00:00</c>.
+    /// </remarks>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="options"/> is not a
+    /// <see cref="LeapSecondOptions"/> value.</exception>
+    public static bool TryGetTimeWithLeapSecond<T>(in T value, LeapSecondOptions options, out TimeOnly result, out bool isLeapSecond)
+        where T : struct, IJsonValue<T>
+    {
+        if (TryGetTimeWithLeapSecond(value, options, out OffsetTime offsetTime, out isLeapSecond))
+        {
+            result = new(offsetTime.TickOfDay);
+            return true;
+        }
+
+        result = default;
+        return false;
+    }
+#endif
+
+    private static bool MatchLeapSecondDateTime(ReadOnlySpan<byte> text, in object? state, out bool value)
+    {
+        value = FormatMatchers.MatchLeapSecondDateTime(text);
+        return value;
+    }
+
+    private static bool MatchLeapSecondTime(ReadOnlySpan<byte> text, in object? state, out bool value)
+    {
+        value = FormatMatchers.MatchLeapSecondTime(text);
+        return value;
+    }
+
+    private static bool LeapSecondDateTimeParser(ReadOnlySpan<byte> text, in LeapSecondOptions options, out OffsetDateTime value)
+    {
+        Span<char> rewritten = stackalloc char[FormatMatchers.MaximumLeapSecondRewriteLength];
+        if (!FormatMatchers.MatchLeapSecondDateTime(text) ||
+            !DateTimeParser(RewriteLeapSecond(text, FormatMatchers.DateTimeSecondIndex, options, rewritten), default, out value))
+        {
+            value = default;
+            return false;
+        }
+
+        if (options == LeapSecondOptions.NextDay)
+        {
+            value = value.PlusSeconds(1);
+        }
+
+        return true;
+    }
+
+    private static bool LeapSecondTimeParser(ReadOnlySpan<byte> text, in LeapSecondOptions options, out OffsetTime value)
+    {
+        Span<char> rewritten = stackalloc char[FormatMatchers.MaximumLeapSecondRewriteLength];
+        if (!FormatMatchers.MatchLeapSecondTime(text) ||
+            !TimeParser(RewriteLeapSecond(text, FormatMatchers.TimeSecondIndex, options, rewritten), default, out value))
+        {
+            value = default;
+            return false;
+        }
+
+        if (options == LeapSecondOptions.NextDay)
+        {
+            value = new OffsetTime(value.TimeOfDay.PlusSeconds(1), value.Offset);
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// Writes a valid leap second as the second before it, with the fraction the options give, as UTF-16 (the
+    /// value is ASCII once it has been matched).
+    /// </summary>
+    private static ReadOnlySpan<char> RewriteLeapSecond(ReadOnlySpan<byte> text, int secondIndex, LeapSecondOptions options, Span<char> destination)
+    {
+        Span<byte> buffer = stackalloc byte[FormatMatchers.MaximumLeapSecondRewriteLength];
+        int written = FormatMatchers.RewriteLeapSecond(text, secondIndex, options == LeapSecondOptions.LastInstant, buffer);
+        for (int i = 0; i < written; ++i)
+        {
+            destination[i] = (char)buffer[i];
+        }
+
+        return destination.Slice(0, written);
+    }
+
+    private static void ValidateLeapSecondOptions(LeapSecondOptions options)
+    {
+        if ((uint)options > (uint)LeapSecondOptions.Truncate)
+        {
+            throw new ArgumentOutOfRangeException(nameof(options));
+        }
     }
 
     private static bool ParseDateCore(ReadOnlySpan<char> text, out int year, out int month, out int day)

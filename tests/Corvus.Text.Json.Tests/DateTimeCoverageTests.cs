@@ -200,6 +200,30 @@ public class DateTimeCoverageTests
         Assert.ThrowsExactly<FormatException>(() => JsonElementHelpers.ParseOffsetDate(invalid));
     }
 
+    [TestMethod]
+    public void ParseOffsetTime_InvalidInput_MessageNamesOffsetTime()
+    {
+        byte[] invalid = Encoding.UTF8.GetBytes("not-a-time+00:00");
+        FormatException ex = Assert.ThrowsExactly<FormatException>(() => JsonElementHelpers.ParseOffsetTime(invalid));
+        Assert.AreEqual("The JSON value is not in a supported OffsetTime format.", ex.Message);
+    }
+
+    [TestMethod]
+    public void ParseOffsetDateTime_InvalidInput_MessageNamesOffsetDateTime()
+    {
+        byte[] invalid = Encoding.UTF8.GetBytes("not-a-datetime-at-all+00:00");
+        FormatException ex = Assert.ThrowsExactly<FormatException>(() => JsonElementHelpers.ParseOffsetDateTime(invalid));
+        Assert.AreEqual("The JSON value is not in a supported OffsetDateTime format.", ex.Message);
+    }
+
+    [TestMethod]
+    public void ParseOffsetDate_InvalidInput_MessageNamesOffsetDate()
+    {
+        byte[] invalid = Encoding.UTF8.GetBytes("not-a-date+00:00");
+        FormatException ex = Assert.ThrowsExactly<FormatException>(() => JsonElementHelpers.ParseOffsetDate(invalid));
+        Assert.AreEqual("The JSON value is not in a supported OffsetDate format.", ex.Message);
+    }
+
     #endregion
 
     #region TryParse failure paths

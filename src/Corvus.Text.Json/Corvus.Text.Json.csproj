@@ -246,6 +246,7 @@
     <Compile Include="Corvus\Text\Json\DocumentBuilder\JsonDocumentBuilder.Parse.cs" />
     <Compile Include="Corvus\Text\Json\DocumentBuilder\JsonDocumentBuilderSnapshot.cs" />
     <Compile Include="Corvus\Text\Json\DocumentBuilder\JsonElement.Mutable.cs" />
+    <Compile Include="Corvus\Text\Json\DocumentBuilder\JsonElement.Mutable.LeapSecond.cs" />
     <Compile Include="Corvus\Text\Json\DocumentBuilder\JsonPredicate.cs" />
     <Compile Include="Corvus\Text\Json\DocumentBuilder\JsonWorkspace.cs" />
     <Compile Include="Corvus\Text\Json\DocumentBuilder\Internal\ParsedJsonDocumentBuilder.cs" />
@@ -288,6 +289,7 @@
     <Compile Include="Corvus\Text\Json\Canonicalization\Es6NumberFormatter.cs" />
     <Compile Include="Corvus\Text\Json\Canonicalization\JsonCanonicalizer.cs" />
     <Compile Include="Corvus\Text\Json\Document\JsonElement.JsonSchema.cs" />
+    <Compile Include="Corvus\Text\Json\Document\JsonElement.LeapSecond.cs" />
     <Compile Include="Corvus\Text\Json\Document\JsonElementExtensions.cs" />
     <Compile Include="Corvus\Text\Json\Document\JsonElementExtensions.JsonPointer.cs" />
     <Compile Include="Corvus\Text\Json\JsonSchema\Internal\JsonSchemaEvaluation.Null.cs" />
@@ -329,6 +331,7 @@
     <Compile Include="Corvus\Text\Json\Document\JsonProperty.cs" />
     <Compile Include="Corvus\Text\Json\Document\JsonValueKind.cs" />
     <Compile Include="Corvus\Text\Json\Internal\JsonElementHelpers.DateTime.cs" />
+    <Compile Include="Corvus\Text\Json\Internal\JsonElementHelpers.LeapSecond.cs" />
     <Compile Include="Corvus\Text\Json\Internal\Number.cs" />
     <Compile Include="Corvus\Text\Json\JsonSchema\Internal\FormatMatchers.cs" />
     <Compile Include="Corvus\Text\Json\JsonSchema\Internal\JsonSchemaEvaluation.String.cs" />
@@ -343,6 +346,7 @@
     <Compile Include="Corvus\Text\Json\JsonSchema\JsonSchemaResultsCollector.cs" />
     <Compile Include="Corvus\Text\Json\JsonSchema\JsonSchemaResultsLevel.cs" />
     <Compile Include="Corvus\Text\Json\JsonSchema\Matcher.cs" />
+    <Compile Include="Corvus\Text\Json\LeapSecondOptions.cs" />
     <Compile Include="Corvus\Text\Json\UnescapedUtf8JsonString.cs" />
     <Compile Include="Corvus\Text\Json\UnescapedUtf16JsonString.cs" />
     <Compile Include="Corvus\Text\Json\RawUtf8JsonString.cs" />

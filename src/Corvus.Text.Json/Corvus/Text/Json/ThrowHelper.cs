@@ -380,6 +380,16 @@ internal static partial class ThrowHelper
     }
 
     /// <summary>
+    /// Throws an <see cref="ArgumentOutOfRangeException"/> when a <see cref="LeapSecondOptions"/> value is out of range.
+    /// </summary>
+    /// <param name="parameterName">The name of the parameter that caused the exception.</param>
+    [DoesNotReturn]
+    public static void ThrowArgumentOutOfRangeException_LeapSecondOptionsMustBeValid(string parameterName)
+    {
+        throw GetArgumentOutOfRangeException(parameterName, SR.LeapSecondOptionsMustBeValid);
+    }
+
+    /// <summary>
     /// Throws an <see cref="ArgumentOutOfRangeException"/> for an invalid indent character.
     /// </summary>
     /// <param name="parameterName">The name of the parameter that caused the exception.</param>

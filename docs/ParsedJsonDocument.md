@@ -359,6 +359,50 @@ OffsetDateTime offsetDateTime = root.GetProperty("offsetDateTime"u8).GetOffsetDa
 Period period = root.GetProperty("period"u8).GetPeriod();
 ```
 
+### Leap Seconds
+
+A `date-time` with a second of `60` is valid at 23:59:60 UTC on the 27 days the IERS ended with a leap second, in whatever offset it is written, and a `time` with one is valid whenever it is 23:59 in UTC. `DateTime`, `DateTimeOffset`, `OffsetDateTime` and `OffsetTime` cannot hold a 60th second, so `TryGetDateTime`, `TryGetOffsetDateTime` and the other `TryGet...` accessors return `false` for one, and the `Get...` accessors throw a `FormatException`.
+
+`HasLeapSecond()` reports whether a value is a valid `date-time` or `time` with a leap second. `TryGetWithLeapSecond` reads a value as a `DateTime`, `DateTimeOffset`, `OffsetDateTime` or `OffsetTime`, and reads a leap second as a `LeapSecondOptions` value says:
+
+| `LeapSecondOptions` | `1998-12-31T23:59:60.5Z` reads as |
+|---|---|
+| `NextDay` | `1999-01-01T00:00:00Z`, the first instant of the next day |
+| `LastInstant` | `1998-12-31T23:59:59.9999999Z` (`.999999999` for the NodaTime types), the last instant the type can hold |
+| `Truncate` | `1998-12-31T23:59:59Z`, so that second is repeated |
+
+The fraction of a leap second is dropped. The offset is kept, so the day is the day as written. Under `NextDay`, `1998-12-31T15:59:60-08:00` reads as `1998-12-31T16:00:00-08:00`. Its last `out` parameter is `true` when the value had a leap second, because the result alone cannot say so. A value without a leap second reads as the `TryGet...` accessor for that type reads it.
+
+```csharp
+using NodaTime;
+
+string json = """
+    {
+        "recordedAt": "2016-12-31T23:59:60Z",
+        "loggedAt": "1998-12-31T15:59:60-08:00"
+    }
+    """;
+
+using ParsedJsonDocument<JsonElement> doc = ParsedJsonDocument<JsonElement>.Parse(json);
+JsonElement recordedAt = doc.RootElement.GetProperty("recordedAt"u8);
+JsonElement loggedAt = doc.RootElement.GetProperty("loggedAt"u8);
+
+bool hasLeapSecond = recordedAt.HasLeapSecond(); // true
+bool read = recordedAt.TryGetOffsetDateTime(out OffsetDateTime _); // false: OffsetDateTime has no 60th second
+
+if (recordedAt.TryGetWithLeapSecond(LeapSecondOptions.NextDay, out DateTimeOffset nextDay, out bool isLeapSecond))
+{
+    // nextDay is 2017-01-01T00:00:00+00:00, and isLeapSecond is true
+}
+
+if (loggedAt.TryGetWithLeapSecond(LeapSecondOptions.Truncate, out OffsetDateTime truncated, out _))
+{
+    // truncated is 1998-12-31T15:59:59-08:00
+}
+```
+
+A generated type for a `date-time` or a `time` has the same `HasLeapSecond()` method, and a `TryGetWithLeapSecond` method for the NodaTime type it reads (`OffsetDateTime` or `OffsetTime`). A V4 `JsonDateTime` or `JsonTime` has them too, and a V4 `time` can also be read as a `TimeOnly` on .NET 8 and later.
+
 ### Type Checking and Safe Conversion
 
 Always check the `ValueKind` before calling Get methods to avoid exceptions:
