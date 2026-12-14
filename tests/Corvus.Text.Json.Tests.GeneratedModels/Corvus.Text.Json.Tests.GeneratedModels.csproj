@@ -16,6 +16,7 @@
     <AdditionalFiles Include="inline-evaluated-buffer-2020-12.json" />
     <AdditionalFiles Include="issue957-schema-location-2020-12.json" />
     <AdditionalFiles Include="format-types-2020-12.json" />
+    <AdditionalFiles Include="unique-items-2020-12.json" />
     <AdditionalFiles Include="shape-discriminated-2020-12.json" />
     <AdditionalFiles Include="shape-holder-2020-12.json" />
     <AdditionalFiles Include="object-with-mixed-properties-2020-12.json" />

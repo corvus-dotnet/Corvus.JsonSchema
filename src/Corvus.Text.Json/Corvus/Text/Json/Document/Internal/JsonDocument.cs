@@ -2349,55 +2349,99 @@ public abstract partial class JsonDocument
     }
 
     /// <summary>
-    /// Gets the HashCode for a string value.
+    /// Gets the hash code for a string value, as string equality reads it.
     /// </summary>
-    /// <param name="value">The value for which to get the HashCode.</param>
-    /// <returns>The HashCode for the specified value.</returns>
+    /// <param name="value">The raw UTF-8 text of the string, without its quotes, which may contain escapes.</param>
+    /// <returns>The hash code for the specified value.</returns>
+    /// <remarks>
+    /// The hash is Marvin, with the process's random seed, over the unescaped text, so distinct strings spread across
+    /// a hash table and an attacker cannot choose strings that collide. An escape is read as string equality reads
+    /// it (as generalized UTF-8), so <c>"A"</c> and <c>"\u0041"</c>, and an escaped lone surrogate and the bytes it is
+    /// read as, have one hash code.
+    /// </remarks>
     internal static int GetHashCodeForString(ReadOnlySpan<byte> value)
     {
-        // We need to unescape and convert to char, in order to get the same
-        // hash code as the equivalent string.
-        char[]? charBuffer = null;
-        int length = Encoding.UTF8.GetMaxCharCount(value.Length);
+        int backslash = value.IndexOf(JsonConstants.BackSlash);
+        if (backslash < 0)
+        {
+            return Marvin.ComputeHash32(value, Marvin.DefaultSeed);
+        }
 
-        Span<char> buffer = length < JsonConstants.StackallocNonRecursiveCharThreshold ? stackalloc char[length]
-            : (charBuffer = ArrayPool<char>.Shared.Rent(length)).AsSpan();
+        byte[]? rented = null;
+        Span<byte> buffer = value.Length <= JsonConstants.StackallocByteThreshold
+            ? stackalloc byte[JsonConstants.StackallocByteThreshold]
+            : (rented = ArrayPool<byte>.Shared.Rent(value.Length));
 
         int written = 0;
-
         try
         {
-            written = JsonReaderHelper.TranscodeHelper(value, buffer);
-            return string.GetHashCode(buffer.Slice(written));
+            JsonReaderHelper.UnescapeToGeneralizedUtf8(value, buffer, backslash, out written);
+            return Marvin.ComputeHash32(buffer.Slice(0, written), Marvin.DefaultSeed);
         }
         finally
         {
-            if (charBuffer is not null)
+            if (rented is not null)
             {
-                if (written > 0)
-                {
-                    // Clear the buffer to avoid leaking sensitive information.
-                    Array.Clear(charBuffer, 0, written);
-                }
-
-                ArrayPool<char>.Shared.Return(charBuffer);
+                // Clear the buffer to avoid leaking sensitive information.
+                rented.AsSpan(0, written).Clear();
+                ArrayPool<byte>.Shared.Return(rented);
             }
         }
     }
 
-    private int GetHashCodeForNumber(int index)
+    /// <summary>
+    /// Gets the hash code for a number value, as number equality reads it.
+    /// </summary>
+    /// <param name="value">The raw UTF-8 text of the number.</param>
+    /// <returns>The hash code for the specified value.</returns>
+    /// <remarks>
+    /// Equal numbers have the same sign, exponent and significand in normal form (see
+    /// <see cref="JsonElementHelpers.ParseNumber(ReadOnlySpan{byte}, out bool, out ReadOnlySpan{byte}, out ReadOnlySpan{byte}, out int)"/>),
+    /// but the significand can be split between its integral and fractional digits in more than one way (as for
+    /// <c>12345.6</c> and <c>1.23456e4</c>), so the significand is hashed whole, with Marvin and the process's random
+    /// seed.
+    /// </remarks>
+    internal static int GetHashCodeForNumber(ReadOnlySpan<byte> value)
     {
-        // We convert to a normalized JSON number, then get the hash code for that.
-        ReadOnlySpan<byte> numberValue = GetRawSimpleValueUnsafe(index, false).Span;
-        JsonElementHelpers.ParseNumber(numberValue, out bool isNegative, out ReadOnlySpan<byte> integral, out ReadOnlySpan<byte> fractional, out int exponent);
+        JsonElementHelpers.ParseNumber(value, out bool isNegative, out ReadOnlySpan<byte> integral, out ReadOnlySpan<byte> fractional, out int exponent);
+
+        int significandHash;
+        if (fractional.IsEmpty)
+        {
+            significandHash = Marvin.ComputeHash32(integral, Marvin.DefaultSeed);
+        }
+        else if (integral.IsEmpty)
+        {
+            significandHash = Marvin.ComputeHash32(fractional, Marvin.DefaultSeed);
+        }
+        else
+        {
+            int length = integral.Length + fractional.Length;
+            byte[]? rented = null;
+            Span<byte> significand = length <= JsonConstants.StackallocByteThreshold
+                ? stackalloc byte[JsonConstants.StackallocByteThreshold]
+                : (rented = ArrayPool<byte>.Shared.Rent(length));
+
+            integral.CopyTo(significand);
+            fractional.CopyTo(significand.Slice(integral.Length));
+            significandHash = Marvin.ComputeHash32(significand.Slice(0, length), Marvin.DefaultSeed);
+
+            if (rented is not null)
+            {
+                ArrayPool<byte>.Shared.Return(rented);
+            }
+        }
 
         HashCode code = default;
         code.Add(isNegative);
-        code.AddBytes(integral);
-        code.AddBytes(fractional);
+        code.Add(significandHash);
         code.Add(exponent);
-
         return code.ToHashCode();
+    }
+
+    private int GetHashCodeForNumber(int index)
+    {
+        return GetHashCodeForNumber(GetRawSimpleValueUnsafe(index, false).Span);
     }
 
     private int GetHashCodeForObject(int index)

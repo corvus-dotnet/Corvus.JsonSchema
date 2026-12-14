@@ -149,11 +149,12 @@
   <ItemGroup Condition="'$(TargetFramework)' == 'netstandard2.0' OR '$(TargetFramework)' == 'netstandard2.1'">
     <Compile Include="$(CoreLibSharedDir)System\Runtime\Versioning\PlatformAttributes.cs" Link="System\Runtime\Versioning\PlatformAttributes.cs" />
   </ItemGroup>
-  <!-- HashCode polyfills: needed for all netstandard builds (not part of netstandard API surface) -->
-  <ItemGroup Condition="'$(TargetFramework)' == 'netstandard2.0' OR '$(TargetFramework)' == 'netstandard2.1'">
+  <!-- Marvin, the seeded hash .NET uses for strings, hashes the text of JSON values on every target (CoreLib's copy is internal). -->
+  <ItemGroup>
     <Compile Include="$(CoreLibSharedDir)System\Marvin.cs" Link="System\Marvin.cs" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'netstandard2.0' OR '$(TargetFramework)' == 'netstandard2.1'">
     <Compile Include="$(CoreLibSharedDir)System\Marvin.OrdinalIgnoreCase.cs" Link="System\Marvin.OrdinalIgnoreCase.cs" />
-    <Compile Include="Corvus\Text\Json\Document\Internal\HashCode.NetStandard.cs" />
   </ItemGroup>
   <!-- Adds ObsoleteAttribute to projects that need to apply downlevel Obsoletions with DiagnosticId and UrlFormat -->
   <Choose>

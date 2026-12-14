@@ -4,7 +4,6 @@
 
 using System;
 using System.Buffers;
-using System.Buffers.Text;
 using System.Runtime.CompilerServices;
 using Corvus.Text.Json.Internal;
 
@@ -154,26 +153,13 @@ internal static partial class Evaluator
                 if (default(TAccess).IsEscaped(ref state, doc, index))
                 {
                     using UnescapedUtf8JsonString s = default(TAccess).GetString(ref state, doc, index);
-                    return Fnv(s.Span, 0x5f3759df);
+                    return HashBytes(s.Span, 0x5f3759df);
                 }
 
-                return Fnv(default(TAccess).RawValue(ref state, doc, index), 0x5f3759df);
+                return HashBytes(default(TAccess).RawValue(ref state, doc, index), 0x5f3759df);
             case JsonTokenType.Number:
-            {
-                ReadOnlySpan<byte> raw = default(TAccess).RawValue(ref state, doc, index);
-                if (Utf8Parser.TryParse(raw, out double d, out int consumed) && consumed == raw.Length)
-                {
-                    if (d == 0)
-                    {
-                        d = 0; // -0 and 0 are equal.
-                    }
-
-                    long bits = BitConverter.DoubleToInt64Bits(d);
-                    return (int)bits ^ (int)(bits >> 32) ^ 0x2545F491;
-                }
-
-                return 0x2545F491;
-            }
+                // As number equality (AreEqualJsonNumbers) reads it: sign, exponent and significand in normal form.
+                return JsonDocument.GetHashCodeForNumber(default(TAccess).RawValue(ref state, doc, index));
 
             case JsonTokenType.True:
                 return 0x0151_7a7e;
@@ -204,12 +190,12 @@ internal static partial class Evaluator
                     ReadOnlySpan<byte> rawName = default(TAccess).PropertyNameRawUnchecked(ref state, doc, valueIndex, out bool nameEscaped);
                     if (!nameEscaped)
                     {
-                        nameHash = Fnv(rawName, 0x27d4eb2f);
+                        nameHash = HashBytes(rawName, 0x27d4eb2f);
                     }
                     else
                     {
                         using UnescapedUtf8JsonString name = PropertyName<TAccess>(ref state, doc, valueIndex);
-                        nameHash = Fnv(name.Span, 0x27d4eb2f);
+                        nameHash = HashBytes(name.Span, 0x27d4eb2f);
                     }
 
                     // The common values of a descriptor (a string without escapes, a boolean) are hashed here, with no
@@ -218,7 +204,7 @@ internal static partial class Evaluator
                     switch (default(TAccess).TokenType(ref state, doc, valueIndex))
                     {
                         case JsonTokenType.String when !default(TAccess).IsEscaped(ref state, doc, valueIndex):
-                            valueHash = Fnv(default(TAccess).RawValue(ref state, doc, valueIndex), 0x5f3759df);
+                            valueHash = HashBytes(default(TAccess).RawValue(ref state, doc, valueIndex), 0x5f3759df);
                             break;
                         case JsonTokenType.True:
                             valueHash = 0x0151_7a7e;
@@ -242,32 +228,14 @@ internal static partial class Evaluator
         }
     }
 
-    /// <summary>Hashes eight bytes at a time (the order only has to be stable within a process).</summary>
+    /// <summary>
+    /// Hashes bytes with Marvin and the process's random seed, varied by <paramref name="salt"/> (so a name and a
+    /// value with the same text hash differently), so that an attacker cannot choose items that collide.
+    /// </summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static int Fnv(ReadOnlySpan<byte> bytes, int seed)
+    private static int HashBytes(ReadOnlySpan<byte> bytes, uint salt)
     {
-        const ulong Multiplier = 0x9E3779B97F4A7C15UL;
-        ulong h = ((ulong)(uint)seed ^ 0x243F6A8885A308D3UL) * Multiplier;
-        int i = 0;
-        for (; i + sizeof(ulong) <= bytes.Length; i += sizeof(ulong))
-        {
-            h = (h ^ System.Runtime.InteropServices.MemoryMarshal.Read<ulong>(bytes.Slice(i, sizeof(ulong)))) * Multiplier;
-            h ^= h >> 29;
-        }
-
-        if (i < bytes.Length)
-        {
-            ulong tail = (ulong)(bytes.Length - i) << 56;
-            for (int j = 0; i + j < bytes.Length; j++)
-            {
-                tail |= (ulong)bytes[i + j] << (8 * j);
-            }
-
-            h = (h ^ tail) * Multiplier;
-            h ^= h >> 29;
-        }
-
-        return (int)(h ^ (h >> 32));
+        return Marvin.ComputeHash32(bytes, Marvin.DefaultSeed ^ salt);
     }
 
     /// <summary>JSON equality of two values in the same document, with cheap prefilters for scalars.</summary>
