@@ -455,6 +455,24 @@ public class LeapSecondTests
         }
     }
 
+    [TestMethod]
+    public void PropertiesNamedLikeTheFormatMethodsTakeAValueSuffix()
+    {
+        using ParsedJsonDocument<Generated.FormatMemberNames> obj =
+            ParsedJsonDocument<Generated.FormatMemberNames>.Parse("{\"hasLeapSecond\":true,\"tryGetWithLeapSecond\":\"x\",\"tryGetValue\":\"y\"}");
+        Assert.AreEqual(JsonValueKind.True, obj.RootElement.HasLeapSecondValue.ValueKind);
+        Assert.AreEqual("x", obj.RootElement.TryGetWithLeapSecondValue.ToString());
+        Assert.AreEqual("y", obj.RootElement.TryGetValueValue.ToString());
+
+        using ParsedJsonDocument<Generated.FormatMemberNames> text =
+            ParsedJsonDocument<Generated.FormatMemberNames>.Parse("\"1998-12-31T23:59:60Z\"");
+        Assert.IsTrue(text.RootElement.HasLeapSecond());
+        Assert.IsFalse(text.RootElement.TryGetValue(out OffsetDateTime _));
+        Assert.IsTrue(text.RootElement.TryGetWithLeapSecond(LeapSecondOptions.NextDay, out OffsetDateTime value, out bool isLeapSecond));
+        Assert.IsTrue(isLeapSecond);
+        Assert.AreEqual(new LocalDateTime(1999, 1, 1, 0, 0, 0).WithOffset(Offset.Zero), value);
+    }
+
     private static string JsonElementHelpersFormat(OffsetDateTime value)
     {
         Span<byte> buffer = stackalloc byte[64];

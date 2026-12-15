@@ -1311,30 +1311,30 @@ main-docs:
       - {index: 54, language: csharp, lines: [952, 965], category: v4-before, verified: false}
       - {index: 55, language: csharp, lines: [971, 982], category: fragment, verified: false}
       - {index: 56, language: csharp, lines: [994, 1012], category: compilable, verified: false}
-      - {index: 57, language: csharp, lines: [1021, 1027], category: compilable, verified: false}
-      - {index: 58, language: csharp, lines: [1037, 1047], category: fragment, verified: false}
-      - {index: 59, language: csharp, lines: [1055, 1069], category: compilable, verified: false}
-      - {index: 60, language: csharp, lines: [1074, 1083], category: compilable, verified: false}
-      - {index: 61, language: csharp, lines: [1087, 1103], category: fragment, verified: false}
-      - {index: 62, language: csharp, lines: [1111, 1119], category: compilable, verified: false}
-      - {index: 63, language: csharp, lines: [1129, 1139], category: compilable, verified: false}
-      - {index: 64, language: csharp, lines: [1143, 1147], category: v4-before, verified: false}
-      - {index: 65, language: csharp, lines: [1151, 1166], category: fragment, verified: false}
-      - {index: 66, language: csharp, lines: [1182, 1187], category: compilable, verified: false}
-      - {index: 67, language: csharp, lines: [1193, 1199], category: compilable, verified: false}
-      - {index: 68, language: csharp, lines: [1205, 1209], category: compilable, verified: false}
-      - {index: 69, language: , lines: [1213, 1220]}
-      - {index: 70, language: bash, lines: [1230, 1244]}
-      - {index: 71, language: csharp, lines: [1256, 1260], category: compilable, verified: false}
-      - {index: 72, language: xml, lines: [1271, 1283]}
-      - {index: 73, language: xml, lines: [1287, 1299]}
-      - {index: 74, language: csharp, lines: [1311, 1323], category: compilable, verified: false}
-      - {index: 75, language: csharp, lines: [1329, 1351], category: compilable, verified: false}
-      - {index: 76, language: csharp, lines: [1355, 1364], category: compilable, verified: false}
-      - {index: 77, language: csharp, lines: [1370, 1378], category: compilable, verified: false}
-      - {index: 78, language: csharp, lines: [1389, 1396], category: compilable, verified: false}
-      - {index: 79, language: csharp, lines: [1404, 1419], category: compilable, verified: false}
-      - {index: 80, language: csharp, lines: [1427, 1444], category: compilable, verified: false}
+      - {index: 57, language: csharp, lines: [1022, 1028], category: compilable, verified: false}
+      - {index: 58, language: csharp, lines: [1038, 1048], category: fragment, verified: false}
+      - {index: 59, language: csharp, lines: [1056, 1070], category: compilable, verified: false}
+      - {index: 60, language: csharp, lines: [1075, 1084], category: compilable, verified: false}
+      - {index: 61, language: csharp, lines: [1088, 1104], category: fragment, verified: false}
+      - {index: 62, language: csharp, lines: [1112, 1120], category: compilable, verified: false}
+      - {index: 63, language: csharp, lines: [1130, 1140], category: compilable, verified: false}
+      - {index: 64, language: csharp, lines: [1144, 1148], category: v4-before, verified: false}
+      - {index: 65, language: csharp, lines: [1152, 1167], category: fragment, verified: false}
+      - {index: 66, language: csharp, lines: [1183, 1188], category: compilable, verified: false}
+      - {index: 67, language: csharp, lines: [1194, 1200], category: compilable, verified: false}
+      - {index: 68, language: csharp, lines: [1206, 1210], category: compilable, verified: false}
+      - {index: 69, language: , lines: [1214, 1221]}
+      - {index: 70, language: bash, lines: [1231, 1245]}
+      - {index: 71, language: csharp, lines: [1257, 1261], category: compilable, verified: false}
+      - {index: 72, language: xml, lines: [1272, 1284]}
+      - {index: 73, language: xml, lines: [1288, 1300]}
+      - {index: 74, language: csharp, lines: [1312, 1324], category: compilable, verified: false}
+      - {index: 75, language: csharp, lines: [1330, 1352], category: compilable, verified: false}
+      - {index: 76, language: csharp, lines: [1356, 1365], category: compilable, verified: false}
+      - {index: 77, language: csharp, lines: [1371, 1379], category: compilable, verified: false}
+      - {index: 78, language: csharp, lines: [1390, 1397], category: compilable, verified: false}
+      - {index: 79, language: csharp, lines: [1405, 1420], category: compilable, verified: false}
+      - {index: 80, language: csharp, lines: [1428, 1445], category: compilable, verified: false}
   - path: "docs/MigrationAnalyzers.md"
     blocks:
       - {index: 0, language: xml, lines: [11, 13]}
@@ -1470,31 +1470,31 @@ main-docs:
       - {index: 8, language: csharp, lines: [216, 229], category: compilable, verified: false}
       - {index: 9, language: csharp, lines: [233, 248], category: compilable, verified: false}
       - {index: 10, language: csharp, lines: [252, 270], category: compilable, verified: false}
-      - {index: 11, language: csharp, lines: [274, 287], category: compilable, verified: false}
-      - {index: 12, language: csharp, lines: [291, 308], category: compilable, verified: false}
-      - {index: 13, language: csharp, lines: [314, 333], category: compilable, verified: false}
-      - {index: 14, language: csharp, lines: [339, 360], category: compilable, verified: false}
-      - {index: 15, language: csharp, lines: [376, 402], category: compilable, verified: false}
-      - {index: 16, language: csharp, lines: [410, 436], category: compilable, verified: false}
-      - {index: 17, language: csharp, lines: [440, 455], category: compilable, verified: false}
-      - {index: 18, language: csharp, lines: [459, 476], category: fragment, verified: false}
-      - {index: 19, language: csharp, lines: [484, 504], category: compilable, verified: false}
-      - {index: 20, language: csharp, lines: [510, 531], category: compilable, verified: false}
-      - {index: 21, language: csharp, lines: [535, 551], category: compilable, verified: false}
-      - {index: 22, language: csharp, lines: [557, 574], category: compilable, verified: false}
-      - {index: 23, language: csharp, lines: [580, 591], category: compilable, verified: false}
-      - {index: 24, language: csharp, lines: [605, 615], category: compilable, verified: false}
-      - {index: 25, language: csharp, lines: [623, 651], category: compilable, verified: false}
-      - {index: 26, language: csharp, lines: [657, 688], category: compilable, verified: false}
-      - {index: 27, language: csharp, lines: [694, 725], category: compilable, verified: false}
-      - {index: 28, language: csharp, lines: [731, 762], category: compilable, verified: false}
-      - {index: 29, language: csharp, lines: [771, 782], category: v4-before, verified: false}
-      - {index: 30, language: csharp, lines: [785, 796], category: compilable, verified: false}
-      - {index: 31, language: csharp, lines: [818, 844], category: compilable, verified: false}
-      - {index: 32, language: csharp, lines: [848, 889], category: compilable, verified: false}
-      - {index: 33, language: csharp, lines: [897, 916], category: compilable, verified: false}
-      - {index: 34, language: csharp, lines: [930, 934], category: compilable, verified: false}
-      - {index: 35, language: csharp, lines: [938, 952], category: compilable, verified: false}
+      - {index: 11, language: csharp, lines: [278, 291], category: compilable, verified: false}
+      - {index: 12, language: csharp, lines: [295, 312], category: compilable, verified: false}
+      - {index: 13, language: csharp, lines: [318, 337], category: compilable, verified: false}
+      - {index: 14, language: csharp, lines: [343, 364], category: compilable, verified: false}
+      - {index: 15, language: csharp, lines: [380, 406], category: compilable, verified: false}
+      - {index: 16, language: csharp, lines: [414, 440], category: compilable, verified: false}
+      - {index: 17, language: csharp, lines: [444, 459], category: compilable, verified: false}
+      - {index: 18, language: csharp, lines: [463, 480], category: fragment, verified: false}
+      - {index: 19, language: csharp, lines: [488, 508], category: compilable, verified: false}
+      - {index: 20, language: csharp, lines: [514, 535], category: compilable, verified: false}
+      - {index: 21, language: csharp, lines: [539, 555], category: compilable, verified: false}
+      - {index: 22, language: csharp, lines: [561, 578], category: compilable, verified: false}
+      - {index: 23, language: csharp, lines: [584, 595], category: compilable, verified: false}
+      - {index: 24, language: csharp, lines: [609, 619], category: compilable, verified: false}
+      - {index: 25, language: csharp, lines: [627, 655], category: compilable, verified: false}
+      - {index: 26, language: csharp, lines: [661, 692], category: compilable, verified: false}
+      - {index: 27, language: csharp, lines: [698, 729], category: compilable, verified: false}
+      - {index: 28, language: csharp, lines: [735, 766], category: compilable, verified: false}
+      - {index: 29, language: csharp, lines: [775, 786], category: v4-before, verified: false}
+      - {index: 30, language: csharp, lines: [789, 800], category: compilable, verified: false}
+      - {index: 31, language: csharp, lines: [822, 848], category: compilable, verified: false}
+      - {index: 32, language: csharp, lines: [852, 893], category: compilable, verified: false}
+      - {index: 33, language: csharp, lines: [901, 920], category: compilable, verified: false}
+      - {index: 34, language: csharp, lines: [934, 938], category: compilable, verified: false}
+      - {index: 35, language: csharp, lines: [942, 956], category: compilable, verified: false}
   - path: "docs/PerformanceTechniques.md"
     blocks:
       - {index: 0, language: csharp, lines: [104, 118], category: compilable, verified: false}

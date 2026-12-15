@@ -1014,6 +1014,7 @@ long count = v5Countable.Count;  // V5: "count" no longer conflicts
 **Property naming note:**
 - Both V4 and V5 use **"Value" and "Entity" suffixes** in their naming heuristics to disambiguate generated property and type names from reserved names (interface members, language keywords, etc.)
 - V5 has **different name reservations** than V4, so some names that were previously disambiguated may now be available without a suffix (e.g. `Count` instead of `CountValue`), and vice versa
+- Like V4, V5 reserves the names of the accessors it generates for formats (`TryGetValue`, `HasLeapSecond` and `TryGetWithLeapSecond`), so a property with one of those names takes the `Value` suffix (`hasLeapSecond` becomes `HasLeapSecondValue`)
 - This may cause some property or type renaming when migrating from V4 to V5
 
 Both also support **explicit conversion** in the reverse direction (from constituent to composite):
