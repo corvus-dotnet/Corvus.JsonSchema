@@ -111,6 +111,8 @@ V4 provided a fixed set of well-known types for common JSON values. V5 replaces 
 | `JsonDuration` | `TryGetValue(out Period)` (NodaTime) |
 | `JsonUuid` | `TryGetGuid(out Guid)` |
 
+> **Note**: A leap second (a second of `60`) is read in the same way in both versions. `HasLeapSecond()` and `TryGetWithLeapSecond(LeapSecondOptions, out T, out bool)` keep their names, and `Corvus.Json.LeapSecondOptions` becomes `Corvus.Text.Json.LeapSecondOptions`. See [Leap Seconds](ParsedJsonDocument.md#leap-seconds).
+
 > **Note**: V5's `Utf8UriValue`, `Utf8UriReferenceValue`, `Utf8IriValue`, and `Utf8IriReferenceValue` are `readonly struct` types that hold the parsed URI/IRI as UTF-8 bytes, avoiding UTF-16 string allocations. V5's `BigNumber` provides arbitrary-precision decimal arithmetic beyond `decimal`'s 28-digit limit, and `BigInteger` support allows lossless handling of very large integers.
 
 ### Type coercion
@@ -1012,6 +1014,7 @@ long count = v5Countable.Count;  // V5: "count" no longer conflicts
 **Property naming note:**
 - Both V4 and V5 use **"Value" and "Entity" suffixes** in their naming heuristics to disambiguate generated property and type names from reserved names (interface members, language keywords, etc.)
 - V5 has **different name reservations** than V4, so some names that were previously disambiguated may now be available without a suffix (e.g. `Count` instead of `CountValue`), and vice versa
+- Like V4, V5 reserves the names of the accessors it generates for formats (`TryGetValue`, `HasLeapSecond` and `TryGetWithLeapSecond`), so a property with one of those names takes the `Value` suffix (`hasLeapSecond` becomes `HasLeapSecondValue`)
 - This may cause some property or type renaming when migrating from V4 to V5
 
 Both also support **explicit conversion** in the reverse direction (from constituent to composite):

@@ -24,6 +24,11 @@ public static partial class JsonElementHelpers
 #endif
 {
     /// <summary>
+    /// The largest UTC offset, in seconds, that NodaTime's <c>Offset</c> can hold (18 hours).
+    /// </summary>
+    internal const int MaximumNodaTimeOffsetSeconds = 18 * 3600;
+
+    /// <summary>
     /// Parses a date string in ISO 8601 format (YYYY-MM-DD) and extracts the year, month, and day components.
     /// </summary>
     /// <param name="text">The UTF-8 encoded text containing the date string to parse.</param>
@@ -160,8 +165,9 @@ public static partial class JsonElementHelpers
 
         offsetSeconds = (offsetHours * 3600) + (offsetMinutes * 60);
 
-        // You can't have an offset more than +/- 14 hours
-        if (offsetSeconds > 50400)
+        // NodaTime's Offset holds up to +/- 18 hours. RFC 3339 allows up to +/- 23:59, which validates but cannot be
+        // held, so it is refused here.
+        if (offsetSeconds > MaximumNodaTimeOffsetSeconds)
         {
             offsetSeconds = 0;
             return false;

@@ -73,6 +73,7 @@
   <!-- Utf8Hash from Corvus.Text.Json (with #if STJ namespace + access modifier) -->
   <ItemGroup>
     <Compile Include="..\Corvus.Text.Json\Corvus\Text\Json\Internal\Utf8Hash.cs" Link="Corvus\Yaml\Internal\Utf8Hash.cs" />
+    <Compile Include="$(CoreLibSharedDir)System\Marvin.cs" Link="System\Marvin.cs" />
   </ItemGroup>
   <!-- Polyfills for netstandard2.0 -->
   <ItemGroup Condition="'$(TargetFramework)' == 'netstandard2.0'">

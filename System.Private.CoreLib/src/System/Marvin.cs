@@ -24,6 +24,11 @@ internal static partial class Marvin
     /// <summary>
     /// Compute a Marvin hash and collapse it into a 32-bit hash.
     /// </summary>
+#if !SYSTEM_PRIVATE_CORELIB && NET
+    // Outside CoreLib this method is not precompiled, and at tier 0 the JIT inlines nothing, so each block would
+    // call Block and RotateLeft until tiering promoted it; hash tables of JSON values are hot from the first call.
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+#endif
     public static int ComputeHash32(ref byte data, uint count, uint p0, uint p1)
     {
         // Control flow of this method generally flows top-to-bottom, trying to

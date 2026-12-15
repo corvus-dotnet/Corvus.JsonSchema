@@ -1685,7 +1685,57 @@ internal static partial class CodeGeneratorExtensions
                 .AppendLineIndent("result = default;")
                 .AppendLineIndent("return false;")
             .PopIndent()
-            .AppendLineIndent("}");
+            .AppendLineIndent("}")
+            .AppendSeparatorLine()
+            .ReserveNameIfNotReserved("HasLeapSecond")
+            .AppendBlockIndent(
+                """
+                /// <summary>
+                /// Gets a value indicating whether the value is a valid time whose second is <c>60</c> (a leap second).
+                /// </summary>
+                /// <returns><see langword="true"/> if the value is a valid time with a leap second.</returns>
+                public bool HasLeapSecond()
+                {
+                    return StandardDateFormat.HasTimeLeapSecond(this);
+                }
+                """)
+            .AppendSeparatorLine()
+            .ReserveNameIfNotReserved("TryGetWithLeapSecond")
+            .AppendBlockIndent(
+                """
+                /// <summary>
+                /// Try to get the time value as an <see cref="NodaTime.OffsetTime"/>, reading a leap second (a second of <c>60</c>) as the
+                /// <paramref name="options"/> say.
+                /// </summary>
+                /// <param name="options">How to read a leap second.</param>
+                /// <param name="result">The value as an <see cref="NodaTime.OffsetTime"/>.</param>
+                /// <param name="isLeapSecond"><see langword="true"/> if the value is a valid time whose second is <c>60</c>, read as the
+                /// <paramref name="options"/> say; otherwise <see langword="false"/>.</param>
+                /// <returns><see langword="true"/> if it was possible to get a time value from the instance.</returns>
+                public bool TryGetWithLeapSecond(global::Corvus.Json.LeapSecondOptions options, out NodaTime.OffsetTime result, out bool isLeapSecond)
+                {
+                    return StandardDateFormat.TryGetTimeWithLeapSecond(this, options, out result, out isLeapSecond);
+                }
+                """)
+            .AppendSeparatorLine()
+            .AppendLine("#if NET8_0_OR_GREATER")
+            .AppendBlockIndent(
+                """
+                /// <summary>
+                /// Try to get the time value as a <see cref="TimeOnly"/>, reading a leap second (a second of <c>60</c>) as the
+                /// <paramref name="options"/> say.
+                /// </summary>
+                /// <param name="options">How to read a leap second.</param>
+                /// <param name="result">The time of day of the value, as a <see cref="TimeOnly"/>.</param>
+                /// <param name="isLeapSecond"><see langword="true"/> if the value is a valid time whose second is <c>60</c>, read as the
+                /// <paramref name="options"/> say; otherwise <see langword="false"/>.</param>
+                /// <returns><see langword="true"/> if it was possible to get a time value from the instance.</returns>
+                public bool TryGetWithLeapSecond(global::Corvus.Json.LeapSecondOptions options, out TimeOnly result, out bool isLeapSecond)
+                {
+                    return StandardDateFormat.TryGetTimeWithLeapSecond(this, options, out result, out isLeapSecond);
+                }
+                """)
+            .AppendLine("#endif");
 
         return true;
     }
@@ -1833,7 +1883,38 @@ internal static partial class CodeGeneratorExtensions
                 .AppendLineIndent("result = default;")
                 .AppendLineIndent("return false;")
             .PopIndent()
-            .AppendLineIndent("}");
+            .AppendLineIndent("}")
+            .AppendSeparatorLine()
+            .ReserveNameIfNotReserved("HasLeapSecond")
+            .AppendBlockIndent(
+                """
+                /// <summary>
+                /// Gets a value indicating whether the value is a valid date-time whose second is <c>60</c> (a leap second).
+                /// </summary>
+                /// <returns><see langword="true"/> if the value is a valid date-time with a leap second.</returns>
+                public bool HasLeapSecond()
+                {
+                    return StandardDateFormat.HasDateTimeLeapSecond(this);
+                }
+                """)
+            .AppendSeparatorLine()
+            .ReserveNameIfNotReserved("TryGetWithLeapSecond")
+            .AppendBlockIndent(
+                """
+                /// <summary>
+                /// Try to get the date-time value as an <see cref="NodaTime.OffsetDateTime"/>, reading a leap second (a second of <c>60</c>) as the
+                /// <paramref name="options"/> say.
+                /// </summary>
+                /// <param name="options">How to read a leap second.</param>
+                /// <param name="result">The value as an <see cref="NodaTime.OffsetDateTime"/>.</param>
+                /// <param name="isLeapSecond"><see langword="true"/> if the value is a valid date-time whose second is <c>60</c>, read as the
+                /// <paramref name="options"/> say; otherwise <see langword="false"/>.</param>
+                /// <returns><see langword="true"/> if it was possible to get a date-time value from the instance.</returns>
+                public bool TryGetWithLeapSecond(global::Corvus.Json.LeapSecondOptions options, out NodaTime.OffsetDateTime result, out bool isLeapSecond)
+                {
+                    return StandardDateFormat.TryGetDateTimeWithLeapSecond(this, options, out result, out isLeapSecond);
+                }
+                """);
 
         return true;
     }

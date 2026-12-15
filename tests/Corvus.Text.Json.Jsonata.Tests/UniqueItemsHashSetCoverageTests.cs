@@ -46,6 +46,37 @@ public class UniqueItemsHashSetCoverageTests
     }
 
     [TestMethod]
+    [DataRow("[\"A\", \"\\u0041\"]", "1")]
+    [DataRow("[\"caf\\u00e9\", \"caf\u00e9\"]", "1")]
+    [DataRow("[\"A\", \"a\", \"\\u0041\"]", "2")]
+    public void Distinct_FindsEqualStringsWrittenWithEscapes(string json, string expectedCount)
+    {
+        string? result = JsonataEvaluator.Default.EvaluateToString("$count($distinct($))", json);
+        Assert.AreEqual(expectedCount, result);
+    }
+
+    [TestMethod]
+    public void Distinct_ManyDistinctStrings()
+    {
+        var sb = new StringBuilder();
+        sb.Append('[');
+        for (int i = 0; i < 2_000; i++)
+        {
+            if (i > 0)
+            {
+                sb.Append(',');
+            }
+
+            sb.Append("\"item").Append(i).Append("\",\"item").Append(i).Append('"');
+        }
+
+        sb.Append(']');
+
+        string? result = JsonataEvaluator.Default.EvaluateToString("$count($distinct($))", sb.ToString());
+        Assert.AreEqual("2000", result);
+    }
+
+    [TestMethod]
     public void Distinct_LargeArray_TriggersArrayPoolRent()
     {
         // Create an array with >256 elements to trigger ArrayPool rent in

@@ -124,6 +124,12 @@ public readonly partial struct JsonDateTime
         public bool TryGetValue(out NodaTime.OffsetDateTime value) { CheckValidInstance(); return _parent.TryGetValue(_idx, out value); }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool HasLeapSecond() { CheckValidInstance(); return JsonElementHelpers.HasDateTimeLeapSecond(_parent, _idx); }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public bool TryGetWithLeapSecond(global::Corvus.Text.Json.LeapSecondOptions options, out NodaTime.OffsetDateTime value, out bool isLeapSecond) { CheckValidInstance(); return JsonElementHelpers.TryGetWithLeapSecond(_parent, _idx, options, out value, out isLeapSecond); }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool TryGetValue(out string? value) { CheckValidInstance(); return _parent.TryGetString(_idx, JsonTokenType.String, out value); }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]

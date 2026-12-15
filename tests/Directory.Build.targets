@@ -67,6 +67,7 @@
     <PackageReference Remove="Testcontainers.MySql" />
     <PackageReference Remove="Testcontainers.PostgreSql" />
     <PackageReference Remove="Testcontainers.Redis" />
+    <PackageReference Remove="Testcontainers.ServiceBus" />
   </ItemGroup>
 
 </Project>

@@ -220,6 +220,8 @@ public class WellKnownStringFormatHandler : IStringFormatHandler
                         .AppendLineIndent("public bool TryGetValue(out NodaTime.OffsetDateTime value) { CheckValidInstance(); return _parent.TryGetValue(_idx, out value); }");
                 }
 
+                AppendLeapSecondGetters(generator, seenConversionOperators, "HasDateTimeLeapSecond", "NodaTime.OffsetDateTime");
+
                 return true;
 
             case "time":
@@ -230,6 +232,8 @@ public class WellKnownStringFormatHandler : IStringFormatHandler
                         .AppendLineIndent("[MethodImpl(MethodImplOptions.AggressiveInlining)]")
                         .AppendLineIndent("public bool TryGetValue(out NodaTime.OffsetTime value) { CheckValidInstance(); return _parent.TryGetValue(_idx, out value); }");
                 }
+
+                AppendLeapSecondGetters(generator, seenConversionOperators, "HasTimeLeapSecond", "NodaTime.OffsetTime");
 
                 return true;
 
@@ -1221,5 +1225,29 @@ public class WellKnownStringFormatHandler : IStringFormatHandler
         };
 
         return suffix is not null;
+    }
+
+    /// <summary>
+    /// Appends the leap-second getters of a <c>date-time</c> or <c>time</c> type: <c>HasLeapSecond()</c> and
+    /// <c>TryGetWithLeapSecond(LeapSecondOptions, out T, out bool)</c>.
+    /// </summary>
+    /// <param name="generator">The code generator.</param>
+    /// <param name="seenValueGetters">The getters already emitted.</param>
+    /// <param name="hasLeapSecondHelper">The <c>JsonElementHelpers</c> method that reports the leap second.</param>
+    /// <param name="valueType">The type the value is read as.</param>
+    private static void AppendLeapSecondGetters(CodeGenerator generator, HashSet<string> seenValueGetters, string hasLeapSecondHelper, string valueType)
+    {
+        if (!seenValueGetters.Add("LeapSecond"))
+        {
+            return;
+        }
+
+        generator
+            .AppendSeparatorLine()
+            .AppendLineIndent("[MethodImpl(MethodImplOptions.AggressiveInlining)]")
+            .AppendLineIndent("public bool HasLeapSecond() { CheckValidInstance(); return JsonElementHelpers.", hasLeapSecondHelper, "(_parent, _idx); }")
+            .AppendSeparatorLine()
+            .AppendLineIndent("[MethodImpl(MethodImplOptions.AggressiveInlining)]")
+            .AppendLineIndent("public bool TryGetWithLeapSecond(global::Corvus.Text.Json.LeapSecondOptions options, out ", valueType, " value, out bool isLeapSecond) { CheckValidInstance(); return JsonElementHelpers.TryGetWithLeapSecond(_parent, _idx, options, out value, out isLeapSecond); }");
     }
 }

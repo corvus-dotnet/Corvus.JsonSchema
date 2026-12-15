@@ -436,13 +436,7 @@ public sealed class FixedJsonValueDocument<T> : IJsonDocument, IWorkspaceManaged
         Debug.Assert(index == 0);
         if (_tokenType == JsonTokenType.Number)
         {
-            JsonElementHelpers.ParseNumber(_rawValue.Span, out bool isNeg, out ReadOnlySpan<byte> integral, out ReadOnlySpan<byte> fractional, out int exp);
-            HashCode code = default;
-            code.Add(isNeg);
-            code.AddBytes(integral);
-            code.AddBytes(fractional);
-            code.Add(exp);
-            return code.ToHashCode();
+            return JsonDocument.GetHashCodeForNumber(_rawValue.Span);
         }
 
         return JsonDocument.GetHashCodeForString(_rawValue.Span[1..^1]);

@@ -20,7 +20,14 @@ namespace Corvus.Text.Json.Internal;
 /// <para>
 /// For keys of 7 bytes or fewer, the hash encodes the entire key value,
 /// making it a perfect hash (no collisions possible among keys of that length).
-/// For longer keys, the hash mixes the first 8 bytes with the length and last byte.
+/// </para>
+/// <para>
+/// For longer keys, the hash is Marvin (the hash .NET uses for strings) with the process's random seed, in the low
+/// 32 bits, and a non-zero marker derived from it in the top byte, which no short key's hash has. The keys of a
+/// table built from input (the property map of a document, or a key set) come from whoever sent the input, and a
+/// hash of a fixed sample of their bytes would let them send any number of keys that collide, so that each lookup,
+/// and an equality check of two objects, would take time in proportion to the number of keys. The hash of a long
+/// key is therefore different in each process, and must not be stored or compared across processes.
 /// </para>
 /// </remarks>
 #if !(STJ && TOON)
@@ -74,14 +81,18 @@ public static class Utf8Hash
             1 => key[0],
             0 => 0,
 
-            // The top byte stays 0 for short (<8 byte) keys, a marker the lookup fast-path trusts; it must be
-            // non-zero for 8+ byte keys, so map (length + key[7] + last) into 1..255 — otherwise a long key
-            // whose sum is a multiple of 256 collides with a short key sharing its first 7 bytes. See PropertySchemaMatchers.GetHashCode.
-            _ => ((ulong)(((length + key[7] + key[key.Length - 1]) % 255) + 1) << 56)
-                    + MemoryMarshal.Read<uint>(key.Slice(0, 4))
-                    + ((ulong)key[4] << 32)
-                    + ((ulong)key[5] << 40)
-                    + ((ulong)key[6] << 48),
+            _ => GetLongKeyHashCode(key),
         };
+    }
+
+    /// <summary>
+    /// Calculates the hash code of a key longer than <see cref="PerfectHashLength"/>.
+    /// </summary>
+    /// <param name="key">The UTF-8 key to hash.</param>
+    /// <returns>The hash code, whose top byte (<see cref="HashMask"/>) is not zero.</returns>
+    private static ulong GetLongKeyHashCode(ReadOnlySpan<byte> key)
+    {
+        uint hash = (uint)Marvin.ComputeHash32(key, Marvin.DefaultSeed);
+        return ((ulong)((hash % 255) + 1) << 56) | hash;
     }
 }
