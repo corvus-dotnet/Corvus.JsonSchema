@@ -333,6 +333,7 @@
     <Compile Include="Corvus\Text\Json\Document\JsonValueKind.cs" />
     <Compile Include="Corvus\Text\Json\Internal\JsonElementHelpers.DateTime.cs" />
     <Compile Include="Corvus\Text\Json\Internal\JsonElementHelpers.LeapSecond.cs" />
+    <Compile Include="Corvus\Text\Json\Internal\JsonElementHelpers.UtcOffset.cs" />
     <Compile Include="Corvus\Text\Json\Internal\Number.cs" />
     <Compile Include="Corvus\Text\Json\JsonSchema\Internal\FormatMatchers.cs" />
     <Compile Include="Corvus\Text\Json\JsonSchema\Internal\JsonSchemaEvaluation.String.cs" />

@@ -564,10 +564,18 @@ public class DateTimeCoreParsingCoverageTests
 
     [TestMethod]
     [TestCategory("coverage")]
-    public void ParseOffsetCore_TotalExceeds14Hours_ReturnsFalse()
+    public void ParseOffsetCore_OverFourteenHours_ReturnsTheOffset()
     {
-        // +14:01 = 14*3600+60 = 50460 > 50400
-        ReadOnlySpan<byte> text = "+14:01"u8;
+        Assert.IsTrue(JsonElementHelpers.ParseOffsetCore("-18:00"u8, out int offsetSeconds));
+        Assert.AreEqual(-18 * 3600, offsetSeconds);
+    }
+
+    [TestMethod]
+    [TestCategory("coverage")]
+    public void ParseOffsetCore_TotalExceeds18Hours_ReturnsFalse()
+    {
+        // +18:01 = 18*3600+60 = 64860 > 64800, the largest offset NodaTime can hold
+        ReadOnlySpan<byte> text = "+18:01"u8;
         bool result = JsonElementHelpers.ParseOffsetCore(text, out int offsetSeconds);
 
         Assert.IsFalse(result);

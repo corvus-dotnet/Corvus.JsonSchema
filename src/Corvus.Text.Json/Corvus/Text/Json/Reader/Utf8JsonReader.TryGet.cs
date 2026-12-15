@@ -205,6 +205,7 @@ public ref partial struct Utf8JsonReader
     {
         if (!TryGetDateTimeOffset(out DateTimeOffset value))
         {
+            JsonElementHelpers.ThrowIfUtcOffsetOutOfRange(DataType.DateTimeOffset, System.Text.Encoding.UTF8.GetBytes(GetString()!));
             ThrowHelper.ThrowFormatException(DataType.DateTimeOffset);
         }
 

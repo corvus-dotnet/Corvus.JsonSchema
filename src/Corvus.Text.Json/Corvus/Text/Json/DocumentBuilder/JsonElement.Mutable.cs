@@ -4003,6 +4003,7 @@ public readonly partial struct JsonElement
         {
             if (!TryGetOffsetTime(out OffsetTime value))
             {
+                JsonElementHelpers.ThrowIfUtcOffsetOutOfRange(DataType.OffsetTime, _parent, _idx);
                 ThrowHelper.ThrowFormatException();
             }
 
@@ -4054,6 +4055,7 @@ public readonly partial struct JsonElement
         {
             if (!TryGetOffsetDateTime(out OffsetDateTime value))
             {
+                JsonElementHelpers.ThrowIfUtcOffsetOutOfRange(DataType.OffsetDateTime, _parent, _idx);
                 ThrowHelper.ThrowFormatException();
             }
 
@@ -4105,6 +4107,7 @@ public readonly partial struct JsonElement
         {
             if (!TryGetOffsetDate(out OffsetDate value))
             {
+                JsonElementHelpers.ThrowIfUtcOffsetOutOfRange(DataType.OffsetDate, _parent, _idx);
                 ThrowHelper.ThrowFormatException();
             }
 
@@ -4258,6 +4261,7 @@ public readonly partial struct JsonElement
         {
             if (!TryGetDateTimeOffset(out DateTimeOffset value))
             {
+                JsonElementHelpers.ThrowIfUtcOffsetOutOfRange(DataType.DateTimeOffset, _parent, _idx);
                 ThrowHelper.ThrowFormatException();
             }
 

@@ -132,10 +132,6 @@ internal class JsonDateTimeTestData
         yield return new object[] { "\"1997-07-16T25:20:30.4555555\"" };
         yield return new object[] { "\"1997-00-16T19:20:30.4555555Z\"" };
         yield return new object[] { "\"1997-07-16T25:20:30.4555555Z\"" };
-        yield return new object[] { "\"1997-07-16T19:20:30.4555555+14:30\"" };
-        yield return new object[] { "\"1997-07-16T19:20:30.4555555-14:30\"" };
-        yield return new object[] { "\"1997-07-16T19:20:30.4555555+15:00\"" };
-        yield return new object[] { "\"1997-07-16T19:20:30.4555555-15:00\"" };
         yield return new object[] { "\"1997-00-16T19:20:30.4555555+10:00\"" };
         yield return new object[] { "\"1997-07-16T25:20:30.4555555+10:00\"" };
         yield return new object[] { "\"1997-07-16T19:60:30.4555555+10:00\"" };
@@ -179,6 +175,20 @@ internal class JsonDateTimeTestData
     }
 
     // Test string, Argument to DateTime(Offset).Parse(Exact)
+    /// <summary>
+    /// Values with a UTC offset that RFC 3339 allows (up to 23:59) but a <see cref="System.DateTimeOffset"/> cannot hold
+    /// (over 14:00). A <see cref="System.DateTime"/> reads them as the local time of the instant.
+    /// </summary>
+    public static IEnumerable<object[]> UtcOffsetOutsideDateTimeOffsetRangeTests()
+    {
+        yield return new object[] { "\"1997-07-16T19:20:30.4555555+14:30\"" };
+        yield return new object[] { "\"1997-07-16T19:20:30.4555555-14:30\"" };
+        yield return new object[] { "\"1997-07-16T19:20:30.4555555+15:00\"" };
+        yield return new object[] { "\"1997-07-16T19:20:30.4555555-15:00\"" };
+        yield return new object[] { "\"1997-07-16T19:20:30.4555555+23:59\"" };
+        yield return new object[] { "\"1997-07-16T19:20:30.4555555-23:59\"" };
+    }
+
     public static IEnumerable<object[]> ValidISO8601Tests()
     {
         yield return new object[] { "\"0997-07-16\"", "0997-07-16" };

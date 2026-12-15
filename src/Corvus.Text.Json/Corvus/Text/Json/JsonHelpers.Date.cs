@@ -83,17 +83,48 @@ internal static partial class JsonHelpers
         }
         else if (parseData.OffsetToken == JsonConstants.Plus || parseData.OffsetToken == JsonConstants.Hyphen)
         {
-            if (!TryCreateDateTimeOffset(ref parseData, out DateTimeOffset dateTimeOffset))
+            // The local time of the instant, as DateTimeOffset.LocalDateTime gives it, but for any offset RFC 3339
+            // allows: a DateTimeOffset cannot hold one over 14 hours.
+            if (!TryCreateUtcDateTime(ref parseData, out DateTime utc))
             {
                 value = default;
                 return false;
             }
 
-            value = dateTimeOffset.LocalDateTime;
+            value = utc.ToLocalTime();
             return true;
         }
 
         return TryCreateDateTime(parseData, DateTimeKind.Unspecified, out value);
+    }
+
+    /// <summary>
+    /// Parse the given UTF-8 <paramref name="source"/>, which must have a UTC offset (<c>Z</c> or a numeric offset up
+    /// to 23:59), as the UTC instant it names.
+    /// </summary>
+    /// <param name="source">UTF-8 source to parse.</param>
+    /// <param name="value">The instant, as a <see cref="DateTime"/> whose kind is <see cref="DateTimeKind.Utc"/>.</param>
+    /// <returns><see langword="true"/> if successfully parsed.</returns>
+    internal static bool TryParseAsUtcInstant(ReadOnlySpan<byte> source, out DateTime value)
+    {
+        if (!TryParseDateTimeOffset(source, out DateTimeParseData parseData))
+        {
+            value = default;
+            return false;
+        }
+
+        if (parseData.OffsetToken == JsonConstants.UtcOffsetToken)
+        {
+            return TryCreateDateTime(parseData, DateTimeKind.Utc, out value);
+        }
+
+        if (parseData.OffsetToken == JsonConstants.Plus || parseData.OffsetToken == JsonConstants.Hyphen)
+        {
+            return TryCreateUtcDateTime(ref parseData, out value);
+        }
+
+        value = default;
+        return false;
     }
 
     /// <summary>
@@ -465,6 +496,31 @@ internal static partial class JsonHelpers
             return false;
         }
 
+        return true;
+    }
+
+    /// <summary>
+    /// Overflow-safe factory for the UTC instant of a date and time with a numeric offset, for any offset up to the
+    /// 23:59 that RFC 3339 allows.
+    /// </summary>
+    private static bool TryCreateUtcDateTime(ref DateTimeParseData parseData, out DateTime value)
+    {
+        if (((uint)parseData.OffsetHours) > 23 || ((uint)parseData.OffsetMinutes) > 59 ||
+            !TryCreateDateTime(parseData, DateTimeKind.Unspecified, out DateTime local))
+        {
+            value = default;
+            return false;
+        }
+
+        long offsetTicks = ((((long)parseData.OffsetHours) * 3600) + (((long)parseData.OffsetMinutes) * 60)) * TimeSpan.TicksPerSecond;
+        long utcTicks = parseData.OffsetNegative ? local.Ticks + offsetTicks : local.Ticks - offsetTicks;
+        if (utcTicks < DateTime.MinValue.Ticks || utcTicks > DateTime.MaxValue.Ticks)
+        {
+            value = default;
+            return false;
+        }
+
+        value = new DateTime(utcTicks, DateTimeKind.Utc);
         return true;
     }
 

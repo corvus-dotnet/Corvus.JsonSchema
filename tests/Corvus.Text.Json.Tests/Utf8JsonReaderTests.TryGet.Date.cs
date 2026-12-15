@@ -135,6 +135,7 @@ public partial class Utf8JsonReaderTests
 
     [TestMethod]
     [DynamicData(nameof(JsonDateTimeTestData.InvalidISO8601Tests), typeof(JsonDateTimeTestData))]
+    [DynamicData(nameof(JsonDateTimeTestData.UtcOffsetOutsideDateTimeOffsetRangeTests), typeof(JsonDateTimeTestData))]
     public void TestingStringsInvalidConversionToDateTimeOffset(string jsonString)
     {
         byte[] dataUtf8 = Encoding.UTF8.GetBytes(jsonString);
@@ -205,6 +206,25 @@ public partial class Utf8JsonReaderTests
     }
 
     [TestMethod]
+    [DynamicData(nameof(JsonDateTimeTestData.UtcOffsetOutsideDateTimeOffsetRangeTests), typeof(JsonDateTimeTestData))]
+    public void ADateTimeReadsAUtcOffsetTooLargeForADateTimeOffset(string testString)
+    {
+        DateTime expected = UtcOffsetRangeTests.LocalTimeOfTheInstant(testString);
+        byte[] dataUtf8 = Encoding.UTF8.GetBytes(testString);
+
+        var span = new Utf8JsonReader(dataUtf8);
+        Assert.IsTrue(span.Read());
+        Assert.IsTrue(span.TryGetDateTime(out DateTime fromSpan));
+        Assert.AreEqual(expected, fromSpan);
+        Assert.AreEqual(DateTimeKind.Local, fromSpan.Kind);
+
+        var sequence = new Utf8JsonReader(JsonTestHelper.GetSequence(dataUtf8, 1), isFinalBlock: true, state: default);
+        Assert.IsTrue(sequence.Read());
+        Assert.IsTrue(sequence.HasValueSequence);
+        Assert.AreEqual(expected, sequence.GetDateTime());
+    }
+
+    [TestMethod]
     [DynamicData(nameof(JsonDateTimeTestData.InvalidISO8601Tests), typeof(JsonDateTimeTestData))]
     public void TryGetDateTime_HasValueSequence_False(string testString)
     {
@@ -249,6 +269,7 @@ public partial class Utf8JsonReaderTests
 
     [TestMethod]
     [DynamicData(nameof(JsonDateTimeTestData.InvalidISO8601Tests), typeof(JsonDateTimeTestData))]
+    [DynamicData(nameof(JsonDateTimeTestData.UtcOffsetOutsideDateTimeOffsetRangeTests), typeof(JsonDateTimeTestData))]
     public void TryGetDateTimeOffset_HasValueSequence_False(string testString)
     {
         static void Test(string testString, bool isFinalBlock)

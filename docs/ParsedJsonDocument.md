@@ -269,6 +269,10 @@ DateTimeOffset updatedAt = root.GetProperty("updatedAt"u8).GetDateTimeOffset();
 DateTimeOffset timestamp = root.GetProperty("timestamp"u8).GetDateTimeOffset();
 ```
 
+#### UTC offsets
+
+RFC 3339 allows a UTC offset up to ±23:59, and a `date-time` or `time` with any of them is valid. Each type reads the offsets it can hold. `DateTime` reads any of them, as the local time of the instant the value names (or the UTC time, for `Z`). `DateTimeOffset` holds offsets up to ±14:00. NodaTime's `OffsetDateTime`, `OffsetTime` and `OffsetDate` hold offsets up to ±18:00. A value with a larger offset than a type can hold is refused by that type: its `TryGet...` accessor returns `false`, and its `Get...` accessor throws a `FormatException` whose message names the offset and the range, such as "The UTC offset +16:00 is outside the range DateTimeOffset can hold, from -14:00 to +14:00."
+
 ### Guid Values
 
 ```csharp
@@ -371,7 +375,7 @@ A `date-time` with a second of `60` is valid at 23:59:60 UTC on the 27 days the 
 | `LastInstant` | `1998-12-31T23:59:59.9999999Z` (`.999999999` for the NodaTime types), the last instant the type can hold |
 | `Truncate` | `1998-12-31T23:59:59Z`, so that second is repeated |
 
-The fraction of a leap second is dropped. The offset is kept, so the day is the day as written. Under `NextDay`, `1998-12-31T15:59:60-08:00` reads as `1998-12-31T16:00:00-08:00`. Its last `out` parameter is `true` when the value had a leap second, because the result alone cannot say so. A value without a leap second reads as the `TryGet...` accessor for that type reads it.
+The fraction of a leap second is dropped. The offset is kept, so the day is the day as written. Under `NextDay`, `1998-12-31T15:59:60-08:00` reads as `1998-12-31T16:00:00-08:00`. Its last `out` parameter is `true` when the value had a leap second, because the result alone cannot say so. A value without a leap second reads as the `TryGet...` accessor for that type reads it. A leap second written with a large offset reads as each type can hold its offset (see [UTC offsets](#utc-offsets)).
 
 ```csharp
 using NodaTime;

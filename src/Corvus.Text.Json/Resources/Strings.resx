@@ -827,4 +827,8 @@
     <value>The value is not a LeapSecondOptions value.</value>
   </data>
 
+  <data name="UtcOffsetOutOfRange" xml:space="preserve">
+    <value>The UTC offset {0} is outside the range {1} can hold, from -{2} to +{2}.</value>
+  </data>
+
 </root>

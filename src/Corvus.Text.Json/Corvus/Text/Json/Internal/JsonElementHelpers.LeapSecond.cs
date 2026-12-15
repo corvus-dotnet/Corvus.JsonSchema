@@ -285,16 +285,16 @@ public static partial class JsonElementHelpers
 
         // The next second is taken as an instant and then read as the accessor reads it (the UTC time for "Z", the
         // local time for a numeric offset), so a local time takes the offset in force at that instant.
-        if (!JsonHelpers.TryParseAsISO(rewritten, out DateTimeOffset dateTimeOffset))
+        if (!JsonHelpers.TryParseAsUtcInstant(rewritten, out DateTime utc))
         {
             value = default;
             isLeapSecond = false;
             return false;
         }
 
-        dateTimeOffset = dateTimeOffset.AddSeconds(1);
+        utc = utc.AddSeconds(1);
         byte offsetToken = rewritten[rewritten.Length - 1];
-        value = offsetToken == JsonConstants.UtcOffsetToken ? dateTimeOffset.UtcDateTime : dateTimeOffset.LocalDateTime;
+        value = offsetToken == JsonConstants.UtcOffsetToken ? utc : utc.ToLocalTime();
         isLeapSecond = true;
         return true;
     }
