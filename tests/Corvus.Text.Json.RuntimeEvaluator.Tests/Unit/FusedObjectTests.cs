@@ -412,6 +412,47 @@ public class FusedObjectTests
     }
 
     [TestMethod]
+    public void NegativeZeroIsTheKeyedIntegerZero()
+    {
+        // -0 is the number 0, and it is not written as the key is, so it is tested by value as 0.0 is.
+        const string schema = """
+            {
+              "$schema": "https://json-schema.org/draft/2020-12/schema",
+              "properties": {"kind": true, "a": {"type": "integer"}, "b": {"type": "string"}, "c": {"type": "boolean"}},
+              "allOf": [
+                {"if": {"properties": {"kind": {"const": "alpha"}}, "required": ["kind"]}, "then": {"required": ["a"]}},
+                {"if": {"properties": {"kind": {"enum": ["alpha", "beta"]}}, "required": ["kind"]}, "then": {"required": ["b"]}},
+                {"if": {"properties": {"kind": {"enum": [0, 2]}}, "required": ["kind"]}, "then": {"required": ["c"]}}
+              ],
+              "unevaluatedProperties": false
+            }
+            """;
+        using JsonSchemaEvaluator evaluator = JsonSchemaEvaluator.Compile(schema);
+        Assert.AreEqual(NodePlan.FusedObject, evaluator.Program.Nodes[evaluator.RootNode].Plan);
+        FusedEntry kind = evaluator.Program.Nodes[evaluator.RootNode].Fused!.EntryList.First(e => e.Name.AsSpan().SequenceEqual("kind"u8));
+        Assert.AreEqual(3, kind.KeyedTests.Length);
+
+        using JsonSchemaEvaluator loaded = JsonSchemaEvaluator.FromProgramImage(evaluator.ToProgramImage());
+        foreach ((string instance, bool expected) in new[]
+        {
+            ("""{"kind": 0, "c": true}""", true),
+            ("""{"kind": 0}""", false),
+            ("""{"kind": -0, "c": true}""", true),
+            ("""{"kind": -0}""", false),
+            ("""{"kind": -0.0}""", false),
+            ("""{"kind": -2}""", true),
+        })
+        {
+            using ParsedJsonDocument<JsonElement> doc = ParsedJsonDocument<JsonElement>.Parse(instance);
+            using JsonSchemaResultsCollector collector = JsonSchemaResultsCollector.Create(JsonSchemaResultsLevel.Basic);
+            bool general = evaluator.Evaluate(doc.RootElement, collector);
+            Assert.AreEqual(expected, general, "general " + instance);
+            Assert.AreEqual(expected, evaluator.Evaluate(doc.RootElement), "fused " + instance);
+            Assert.AreEqual(expected, loaded.Evaluate(doc.RootElement), "image " + instance);
+        }
+    }
+
+    [TestMethod]
     public void AlternativesWithPropertiesFuseWhenCoverageIsNotTracked()
     {
         // jsconfig's root: allOf of property branches plus an anyOf whose branches carry properties, no required.
