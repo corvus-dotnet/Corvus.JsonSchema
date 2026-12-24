@@ -789,6 +789,60 @@ public class SuiteARefToADynamicAnchorInTheSameSchemaResourceBehavesLikeANormalR
 
 [TestCategory("Draft202012")]
 [TestClass]
+public class SuiteARefToADynamicAnchorIgnoresADynamicAnchorOfTheSameNameInTheDynamicScope
+{
+    private static Fixture? s_fixture;
+
+    [ClassInitialize]
+    public static async Task ClassInit(TestContext _)
+    {
+        s_fixture = new Fixture();
+        await s_fixture.InitializeAsync();
+    }
+
+    [ClassCleanup]
+    public static void ClassCleanupMethod()
+    {
+        s_fixture = null;
+    }
+
+    [TestMethod]
+    public void TestAStringIsValid()
+    {
+        var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("\"a string\"");
+        Assert.IsTrue(dynamicInstance.EvaluateSchema());
+    }
+
+    [TestMethod]
+    public void TestNullIsInvalid()
+    {
+        var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("null");
+        Assert.IsFalse(dynamicInstance.EvaluateSchema());
+    }
+
+    public class Fixture
+    {
+        public DynamicJsonType DynamicJsonType { get; private set; }
+
+        public async Task InitializeAsync()
+        {
+            this.DynamicJsonType = await TestJsonSchemaCodeGenerator.GenerateTypeForVirtualFile(
+                "tests/draft2020-12/dynamicRef.json",
+                "{\n                \"$id\": \"https://test.json-schema.org/ref-to-dynamic-anchor-is-static/root\",\n                \"$ref\": \"inner#item\",\n                \"$defs\": {\n                    \"outer\": {\n                        \"$dynamicAnchor\": \"item\",\n                        \"type\": \"null\"\n                    },\n                    \"inner\": {\n                        \"$id\": \"inner\",\n                        \"$dynamicAnchor\": \"item\",\n                        \"type\": \"string\"\n                    }\n                }\n            }",
+                "JsonSchemaTestSuite.Draft202012.DynamicRef",
+                "../../../../../JSON-Schema-Test-Suite/validation/tests",
+                "https://json-schema.org/draft/2020-12/schema",
+                validateFormat: false,
+                optionalAsNullable: false,
+                useImplicitOperatorString: false,
+                addExplicitUsings: false,
+                Assembly.GetExecutingAssembly());
+        }
+    }
+}
+
+[TestCategory("Draft202012")]
+[TestClass]
 public class SuiteADynamicRefWithoutAnchorInFragmentBehavesIdenticalToRef
 {
     private static Fixture? s_fixture;
@@ -1146,6 +1200,60 @@ public class SuiteDynamicRefPointsToABooleanSchema
             this.DynamicJsonType = await TestJsonSchemaCodeGenerator.GenerateTypeForVirtualFile(
                 "tests/draft2020-12/dynamicRef.json",
                 "{\n                \"$defs\": {\n                    \"true\": true,\n                    \"false\": false\n                },\n                \"properties\": {\n                    \"true\": {\n                        \"$dynamicRef\": \"#/$defs/true\"\n                    },\n                    \"false\": {\n                        \"$dynamicRef\": \"#/$defs/false\"\n                    }\n                }\n            }",
+                "JsonSchemaTestSuite.Draft202012.DynamicRef",
+                "../../../../../JSON-Schema-Test-Suite/validation/tests",
+                "https://json-schema.org/draft/2020-12/schema",
+                validateFormat: false,
+                optionalAsNullable: false,
+                useImplicitOperatorString: false,
+                addExplicitUsings: false,
+                Assembly.GetExecutingAssembly());
+        }
+    }
+}
+
+[TestCategory("Draft202012")]
+[TestClass]
+public class SuiteDynamicRefAlongsideRef2020
+{
+    private static Fixture? s_fixture;
+
+    [ClassInitialize]
+    public static async Task ClassInit(TestContext _)
+    {
+        s_fixture = new Fixture();
+        await s_fixture.InitializeAsync();
+    }
+
+    [ClassCleanup]
+    public static void ClassCleanupMethod()
+    {
+        s_fixture = null;
+    }
+
+    [TestMethod]
+    public void TestAValueValidAgainstBothIsValid()
+    {
+        var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("6");
+        Assert.IsTrue(dynamicInstance.EvaluateSchema());
+    }
+
+    [TestMethod]
+    public void TestAValueValidOnlyAgainstRefIsInvalid()
+    {
+        var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("1");
+        Assert.IsFalse(dynamicInstance.EvaluateSchema());
+    }
+
+    public class Fixture
+    {
+        public DynamicJsonType DynamicJsonType { get; private set; }
+
+        public async Task InitializeAsync()
+        {
+            this.DynamicJsonType = await TestJsonSchemaCodeGenerator.GenerateTypeForVirtualFile(
+                "tests/draft2020-12/dynamicRef.json",
+                "{\n                \"$ref\": \"#/$defs/integer\",\n                \"$dynamicRef\": \"#atLeastFive\",\n                \"$defs\": {\n                    \"integer\": {\n                        \"type\": \"integer\"\n                    },\n                    \"atLeastFive\": {\n                        \"$dynamicAnchor\": \"atLeastFive\",\n                        \"minimum\": 5\n                    }\n                }\n            }",
                 "JsonSchemaTestSuite.Draft202012.DynamicRef",
                 "../../../../../JSON-Schema-Test-Suite/validation/tests",
                 "https://json-schema.org/draft/2020-12/schema",

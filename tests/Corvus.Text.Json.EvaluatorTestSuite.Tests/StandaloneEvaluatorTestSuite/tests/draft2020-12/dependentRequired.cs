@@ -54,6 +54,20 @@ public class SuiteSingleDependency
     }
 
     [TestMethod]
+    public void TestANullValueStillTriggersTheDependency()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("{ \"bar\": null }");
+        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void TestANullValueSatisfiesTheDependency()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("{ \"bar\": 2, \"foo\": null }");
+        Assert.IsTrue(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
     public void TestIgnoresArrays()
     {
         using var doc = ParsedJsonDocument<JsonElement>.Parse("[\"bar\"]");
@@ -285,6 +299,173 @@ public class SuiteDependenciesWithEscapedCharacters
             this.Evaluator = await TestEvaluatorHelper.GenerateEvaluatorForVirtualFileAsync(
                 "tests/draft2020-12/dependentRequired.json",
                 "{\n                \"dependentRequired\": {\n                    \"foo\\nbar\": [\"foo\\rbar\"],\n                    \"foo\\\"bar\": [\"foo'bar\"]\n                }\n            }",
+                "StandaloneEvaluatorTestSuite.Draft202012.DependentRequired",
+                "../../../../../JSON-Schema-Test-Suite/validation/tests",
+                "https://json-schema.org/draft/2020-12/schema",
+                validateFormat: false,
+                Assembly.GetExecutingAssembly());
+        }
+    }
+}
+
+[TestCategory("Draft202012")]
+[TestClass]
+public class SuiteDependentRequiredAlongsideRequired
+{
+    private static Fixture? s_fixture;
+
+    [ClassInitialize]
+    public static async Task ClassInit(TestContext _)
+    {
+        s_fixture = new Fixture();
+        await s_fixture.InitializeAsync();
+    }
+
+    [ClassCleanup]
+    public static void ClassCleanupMethod()
+    {
+        s_fixture = null;
+    }
+
+    [TestMethod]
+    public void TestBothPresentIsValid()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("{\n                        \"foo\": 1,\n                        \"bar\": 2\n                    }");
+        Assert.IsTrue(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void TestTheDependencyMissingIsInvalid()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("{\n                        \"foo\": 1\n                    }");
+        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    public class Fixture
+    {
+        public CompiledEvaluator Evaluator { get; private set; }
+
+        public async Task InitializeAsync()
+        {
+            this.Evaluator = await TestEvaluatorHelper.GenerateEvaluatorForVirtualFileAsync(
+                "tests/draft2020-12/dependentRequired.json",
+                "{\n                \"required\": [\n                    \"foo\"\n                ],\n                \"dependentRequired\": {\n                    \"foo\": [\n                        \"bar\"\n                    ]\n                }\n            }",
+                "StandaloneEvaluatorTestSuite.Draft202012.DependentRequired",
+                "../../../../../JSON-Schema-Test-Suite/validation/tests",
+                "https://json-schema.org/draft/2020-12/schema",
+                validateFormat: false,
+                Assembly.GetExecutingAssembly());
+        }
+    }
+}
+
+[TestCategory("Draft202012")]
+[TestClass]
+public class SuiteEveryMemberOfDependentRequiredIsChecked
+{
+    private static Fixture? s_fixture;
+
+    [ClassInitialize]
+    public static async Task ClassInit(TestContext _)
+    {
+        s_fixture = new Fixture();
+        await s_fixture.InitializeAsync();
+    }
+
+    [ClassCleanup]
+    public static void ClassCleanupMethod()
+    {
+        s_fixture = null;
+    }
+
+    [TestMethod]
+    public void TestBothDependenciesSatisfiedIsValid()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("{\n                        \"foo\": 1,\n                        \"bar\": 2,\n                        \"baz\": 3,\n                        \"qux\": 4\n                    }");
+        Assert.IsTrue(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void TestOnlyTheFirstDependencySatisfiedIsInvalid()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("{\n                        \"foo\": 1,\n                        \"bar\": 2,\n                        \"baz\": 3\n                    }");
+        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    public class Fixture
+    {
+        public CompiledEvaluator Evaluator { get; private set; }
+
+        public async Task InitializeAsync()
+        {
+            this.Evaluator = await TestEvaluatorHelper.GenerateEvaluatorForVirtualFileAsync(
+                "tests/draft2020-12/dependentRequired.json",
+                "{\n                \"dependentRequired\": {\n                    \"foo\": [\n                        \"bar\"\n                    ],\n                    \"baz\": [\n                        \"qux\"\n                    ]\n                }\n            }",
+                "StandaloneEvaluatorTestSuite.Draft202012.DependentRequired",
+                "../../../../../JSON-Schema-Test-Suite/validation/tests",
+                "https://json-schema.org/draft/2020-12/schema",
+                validateFormat: false,
+                Assembly.GetExecutingAssembly());
+        }
+    }
+}
+
+[TestCategory("Draft202012")]
+[TestClass]
+public class SuiteDependenciesWithAnEmptyStringPropertyName
+{
+    private static Fixture? s_fixture;
+
+    [ClassInitialize]
+    public static async Task ClassInit(TestContext _)
+    {
+        s_fixture = new Fixture();
+        await s_fixture.InitializeAsync();
+    }
+
+    [ClassCleanup]
+    public static void ClassCleanupMethod()
+    {
+        s_fixture = null;
+    }
+
+    [TestMethod]
+    public void TestEmptyNameWithItsDependent()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("{ \"\": 1, \"foo\": 2 }");
+        Assert.IsTrue(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void TestEmptyNameMissingItsDependent()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("{ \"\": 1 }");
+        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void TestEmptyNameDependentPresent()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("{ \"bar\": 1, \"\": 2, \"foo\": 3 }");
+        Assert.IsTrue(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void TestEmptyNameDependentMissing()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("{ \"bar\": 1 }");
+        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    public class Fixture
+    {
+        public CompiledEvaluator Evaluator { get; private set; }
+
+        public async Task InitializeAsync()
+        {
+            this.Evaluator = await TestEvaluatorHelper.GenerateEvaluatorForVirtualFileAsync(
+                "tests/draft2020-12/dependentRequired.json",
+                "{\n                \"dependentRequired\": {\n                    \"\": [\"foo\"],\n                    \"bar\": [\"\"]\n                }\n            }",
                 "StandaloneEvaluatorTestSuite.Draft202012.DependentRequired",
                 "../../../../../JSON-Schema-Test-Suite/validation/tests",
                 "https://json-schema.org/draft/2020-12/schema",

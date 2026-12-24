@@ -376,3 +376,98 @@ public class SuiteAdditionalPropertiesWithNullValuedInstanceProperties
         }
     }
 }
+
+[TestCategory("Draft4")]
+[TestClass]
+public class SuiteEmptyStringPropertyNameDeclaredInProperties
+{
+    private static Fixture? s_fixture;
+
+    [ClassInitialize]
+    public static async Task ClassInit(TestContext _)
+    {
+        s_fixture = new Fixture();
+        await s_fixture.InitializeAsync();
+    }
+
+    [ClassCleanup]
+    public static void ClassCleanupMethod()
+    {
+        s_fixture = null;
+    }
+
+    [TestMethod]
+    public void TestEmptyNameIsNotAdditional()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("{ \"\": 1 }");
+        Assert.IsTrue(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    public class Fixture
+    {
+        public CompiledEvaluator Evaluator { get; private set; }
+
+        public async Task InitializeAsync()
+        {
+            this.Evaluator = await TestEvaluatorHelper.GenerateEvaluatorForVirtualFileAsync(
+                "tests/draft4/additionalProperties.json",
+                "{\n                \"properties\": { \"\": {} },\n                \"additionalProperties\": false\n            }",
+                "StandaloneEvaluatorTestSuite.Draft4.AdditionalProperties",
+                "../../../../../JSON-Schema-Test-Suite/validation/tests",
+                "http://json-schema.org/draft-04/schema#",
+                validateFormat: false,
+                Assembly.GetExecutingAssembly());
+        }
+    }
+}
+
+[TestCategory("Draft4")]
+[TestClass]
+public class SuiteEmptyStringPropertyNameAsAnAdditionalProperty
+{
+    private static Fixture? s_fixture;
+
+    [ClassInitialize]
+    public static async Task ClassInit(TestContext _)
+    {
+        s_fixture = new Fixture();
+        await s_fixture.InitializeAsync();
+    }
+
+    [ClassCleanup]
+    public static void ClassCleanupMethod()
+    {
+        s_fixture = null;
+    }
+
+    [TestMethod]
+    public void TestEmptyNameValidAgainstAdditionalProperties()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("{ \"foo\": \"bar\", \"\": 1 }");
+        Assert.IsTrue(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void TestEmptyNameInvalidAgainstAdditionalProperties()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("{ \"foo\": \"bar\", \"\": \"baz\" }");
+        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    public class Fixture
+    {
+        public CompiledEvaluator Evaluator { get; private set; }
+
+        public async Task InitializeAsync()
+        {
+            this.Evaluator = await TestEvaluatorHelper.GenerateEvaluatorForVirtualFileAsync(
+                "tests/draft4/additionalProperties.json",
+                "{\n                \"properties\": { \"foo\": {} },\n                \"additionalProperties\": { \"type\": \"integer\" }\n            }",
+                "StandaloneEvaluatorTestSuite.Draft4.AdditionalProperties",
+                "../../../../../JSON-Schema-Test-Suite/validation/tests",
+                "http://json-schema.org/draft-04/schema#",
+                validateFormat: false,
+                Assembly.GetExecutingAssembly());
+        }
+    }
+}

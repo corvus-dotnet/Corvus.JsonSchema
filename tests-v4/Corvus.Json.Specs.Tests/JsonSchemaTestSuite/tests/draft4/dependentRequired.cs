@@ -65,6 +65,22 @@ public class SuiteSingleDependencyDependencies
     }
 
     [TestMethod]
+    public void TestANullValueStillTriggersTheDependency()
+    {
+        using var doc = JsonDocument.Parse("{ \"bar\": null }");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsFalse(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
+    public void TestANullValueSatisfiesTheDependency()
+    {
+        using var doc = JsonDocument.Parse("{ \"bar\": 2, \"foo\": null }");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsTrue(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
     public void TestIgnoresArrays()
     {
         using var doc = JsonDocument.Parse("[\"bar\"]");
@@ -280,6 +296,152 @@ public class SuiteDependenciesWithEscapedCharactersDependencies
                 "#/tests/8/schema",
                 "JsonSchemaTestSuiteDraft4DependentRequired",
                 "DependenciesWithEscapedCharactersDependencies",
+                validateFormat: false,
+                optionalAsNullable: false,
+                useImplicitOperatorString: false);
+        }
+
+        public void Dispose()
+        {
+            _driver?.Dispose();
+        }
+    }
+}
+
+[TestCategory("Draft4")]
+[TestClass]
+public class SuiteEveryMemberOfDependenciesIsChecked
+{
+    private static Fixture? s_fixture;
+
+    [ClassInitialize]
+    public static async Task ClassInit(TestContext _)
+    {
+        s_fixture = new Fixture();
+        await s_fixture.InitializeAsync();
+    }
+
+    [ClassCleanup]
+    public static void ClassCleanupMethod()
+    {
+        if (s_fixture is not null)
+        {
+            s_fixture.Dispose();
+            s_fixture = null;
+        }
+    }
+
+    [TestMethod]
+    public void TestBothDependenciesSatisfiedIsValid()
+    {
+        using var doc = JsonDocument.Parse("{\n                        \"foo\": 1,\n                        \"bar\": 2,\n                        \"baz\": 3,\n                        \"qux\": 4\n                    }");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsTrue(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
+    public void TestOnlyTheFirstDependencySatisfiedIsInvalid()
+    {
+        using var doc = JsonDocument.Parse("{\n                        \"foo\": 1,\n                        \"bar\": 2,\n                        \"baz\": 3\n                    }");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsFalse(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    public class Fixture : IDisposable
+    {
+        private JsonSchemaBuilderDriver? _driver;
+
+        public global::System.Type GeneratedType { get; private set; } = null!;
+
+        public async Task InitializeAsync()
+        {
+            _driver = DriverFactory.CreateDraft4Driver();
+            GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
+                "dependentRequired.json",
+                "#/tests/11/schema",
+                "JsonSchemaTestSuiteDraft4DependentRequired",
+                "EveryMemberOfDependenciesIsChecked",
+                validateFormat: false,
+                optionalAsNullable: false,
+                useImplicitOperatorString: false);
+        }
+
+        public void Dispose()
+        {
+            _driver?.Dispose();
+        }
+    }
+}
+
+[TestCategory("Draft4")]
+[TestClass]
+public class SuiteDependenciesWithAnEmptyStringPropertyNameDependencies
+{
+    private static Fixture? s_fixture;
+
+    [ClassInitialize]
+    public static async Task ClassInit(TestContext _)
+    {
+        s_fixture = new Fixture();
+        await s_fixture.InitializeAsync();
+    }
+
+    [ClassCleanup]
+    public static void ClassCleanupMethod()
+    {
+        if (s_fixture is not null)
+        {
+            s_fixture.Dispose();
+            s_fixture = null;
+        }
+    }
+
+    [TestMethod]
+    public void TestEmptyNameWithItsDependent()
+    {
+        using var doc = JsonDocument.Parse("{ \"\": 1, \"foo\": 2 }");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsTrue(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
+    public void TestEmptyNameMissingItsDependent()
+    {
+        using var doc = JsonDocument.Parse("{ \"\": 1 }");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsFalse(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
+    public void TestEmptyNameDependentPresent()
+    {
+        using var doc = JsonDocument.Parse("{ \"bar\": 1, \"\": 2, \"foo\": 3 }");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsTrue(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
+    public void TestEmptyNameDependentMissing()
+    {
+        using var doc = JsonDocument.Parse("{ \"bar\": 1 }");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsFalse(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    public class Fixture : IDisposable
+    {
+        private JsonSchemaBuilderDriver? _driver;
+
+        public global::System.Type GeneratedType { get; private set; } = null!;
+
+        public async Task InitializeAsync()
+        {
+            _driver = DriverFactory.CreateDraft4Driver();
+            GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
+                "dependentRequired.json",
+                "#/tests/13/schema",
+                "JsonSchemaTestSuiteDraft4DependentRequired",
+                "DependenciesWithAnEmptyStringPropertyNameDependencies",
                 validateFormat: false,
                 optionalAsNullable: false,
                 useImplicitOperatorString: false);

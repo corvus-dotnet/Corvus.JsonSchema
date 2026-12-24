@@ -482,6 +482,14 @@ public class SuiteValidationOfDateStrings
     }
 
     [TestMethod]
+    public void TestInvalidATrailingNewlineIsNotPermitted()
+    {
+        using var doc = JsonDocument.Parse("\"2024-01-15\\n\"");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsFalse(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
     public void TestInvalidMonth00IsNotValidPerDateMonthRange0112()
     {
         using var doc = JsonDocument.Parse("\"2024-00-15\"");

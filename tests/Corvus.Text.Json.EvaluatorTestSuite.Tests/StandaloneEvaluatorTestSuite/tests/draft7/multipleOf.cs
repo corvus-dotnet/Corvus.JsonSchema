@@ -233,6 +233,57 @@ public class SuiteMultipleOfVerySmallNumber
 
 [TestCategory("Draft7")]
 [TestClass]
+public class SuiteMultipleOfInstanceVeryCloseToAMultiple
+{
+    private static Fixture? s_fixture;
+
+    [ClassInitialize]
+    public static async Task ClassInit(TestContext _)
+    {
+        s_fixture = new Fixture();
+        await s_fixture.InitializeAsync();
+    }
+
+    [ClassCleanup]
+    public static void ClassCleanupMethod()
+    {
+        s_fixture = null;
+    }
+
+    [TestMethod]
+    public void Test875IsMultipleOf025()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("8.75");
+        Assert.IsTrue(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void Test875000000000001IsNotMultipleOf025()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("8.75000000000001");
+        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    public class Fixture
+    {
+        public CompiledEvaluator Evaluator { get; private set; }
+
+        public async Task InitializeAsync()
+        {
+            this.Evaluator = await TestEvaluatorHelper.GenerateEvaluatorForVirtualFileAsync(
+                "tests/draft7/multipleOf.json",
+                "{\n                \"multipleOf\": 0.25\n            }",
+                "StandaloneEvaluatorTestSuite.Draft7.MultipleOf",
+                "../../../../../JSON-Schema-Test-Suite/validation/tests",
+                "http://json-schema.org/draft-07/schema#",
+                validateFormat: false,
+                Assembly.GetExecutingAssembly());
+        }
+    }
+}
+
+[TestCategory("Draft7")]
+[TestClass]
 public class SuiteMultipleOfWhenFloatDivisionInf
 {
     private static Fixture? s_fixture;
@@ -310,6 +361,50 @@ public class SuiteSmallMultipleOfLargeInteger
             this.Evaluator = await TestEvaluatorHelper.GenerateEvaluatorForVirtualFileAsync(
                 "tests/draft7/multipleOf.json",
                 "{\n                \"type\": \"integer\",\n                \"multipleOf\": 1e-8\n            }",
+                "StandaloneEvaluatorTestSuite.Draft7.MultipleOf",
+                "../../../../../JSON-Schema-Test-Suite/validation/tests",
+                "http://json-schema.org/draft-07/schema#",
+                validateFormat: false,
+                Assembly.GetExecutingAssembly());
+        }
+    }
+}
+
+[TestCategory("Draft7")]
+[TestClass]
+public class SuiteMultipleOfInstanceMuchSmallerThanTheDivisor
+{
+    private static Fixture? s_fixture;
+
+    [ClassInitialize]
+    public static async Task ClassInit(TestContext _)
+    {
+        s_fixture = new Fixture();
+        await s_fixture.InitializeAsync();
+    }
+
+    [ClassCleanup]
+    public static void ClassCleanupMethod()
+    {
+        s_fixture = null;
+    }
+
+    [TestMethod]
+    public void Test1e20IsNotAMultipleOf1()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("1e-20");
+        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    public class Fixture
+    {
+        public CompiledEvaluator Evaluator { get; private set; }
+
+        public async Task InitializeAsync()
+        {
+            this.Evaluator = await TestEvaluatorHelper.GenerateEvaluatorForVirtualFileAsync(
+                "tests/draft7/multipleOf.json",
+                "{\n                \"multipleOf\": 1\n            }",
                 "StandaloneEvaluatorTestSuite.Draft7.MultipleOf",
                 "../../../../../JSON-Schema-Test-Suite/validation/tests",
                 "http://json-schema.org/draft-07/schema#",

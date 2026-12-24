@@ -322,6 +322,38 @@ public class SuiteValidationOfRelativeJSONPointersRJP
     }
 
     [TestMethod]
+    public void TestUnicodeCharactersInTheJsonPointerPart()
+    {
+        using var doc = JsonDocument.Parse("\"0/foo/bar/😎\"");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsTrue(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
+    public void TestControlCharactersInTheJsonPointerPart()
+    {
+        using var doc = JsonDocument.Parse("\"0/foo\\u0000bar\\n\\tbaz\"");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsTrue(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
+    public void TestPercentSignInTheJsonPointerPart()
+    {
+        using var doc = JsonDocument.Parse("\"0/c%d\"");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsTrue(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
+    public void TestSpaceAsAReferenceTokenInTheJsonPointerPart()
+    {
+        using var doc = JsonDocument.Parse("\"0/ \"");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsTrue(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
     public void TestTrailingNewlineAfterTheNonNegativeInteger()
     {
         using var doc = JsonDocument.Parse("\"1\\n\"");

@@ -283,6 +283,134 @@ public class SuiteValidationOfAnInternationalizedEMailAddresses
     }
 
     [TestMethod]
+    public void TestADotBeforeTheLocalPartIsNotValid()
+    {
+        using var doc = JsonDocument.Parse("\".δοκιμή@example.com\"");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsFalse(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
+    public void TestADotAfterTheLocalPartIsNotValid()
+    {
+        using var doc = JsonDocument.Parse("\"δοκιμή.@example.com\"");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsFalse(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
+    public void TestTwoSubsequentDotsInsideTheLocalPartAreNotValid()
+    {
+        using var doc = JsonDocument.Parse("\"δοκ..ιμή@example.com\"");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsFalse(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
+    public void TestTwoNonASCIIAtomsSeparatedByADotAreValid()
+    {
+        using var doc = JsonDocument.Parse("\"δοκ.ιμή@example.com\"");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsTrue(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
+    public void TestAnUnquotedSpaceInTheLocalPartIsNotValid()
+    {
+        using var doc = JsonDocument.Parse("\"δοκ ιμή@example.com\"");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsFalse(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
+    public void TestAQuotedNonASCIILocalPartWithASpaceIsValid()
+    {
+        using var doc = JsonDocument.Parse("\"\\\"δοκ ιμή\\\"@example.com\"");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsTrue(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
+    public void TestAQuotedNonASCIILocalPartWithAnIsValid()
+    {
+        using var doc = JsonDocument.Parse("\"\\\"δοκ@ιμή\\\"@example.com\"");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsTrue(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
+    public void TestTwoUnquotedSignsAreNotValid()
+    {
+        using var doc = JsonDocument.Parse("\"δοκιμή@δοκιμή@example.com\"");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsFalse(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
+    public void TestACommaInAnUnquotedLocalPartIsNotValid()
+    {
+        using var doc = JsonDocument.Parse("\"δοκ,ιμή@example.com\"");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsFalse(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
+    public void TestACommentInTheLocalPartIsNotValid()
+    {
+        using var doc = JsonDocument.Parse("\"δοκιμή(σχόλιο)@example.com\"");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsFalse(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
+    public void TestAnUnclosedDoubleQuoteInTheLocalPartIsNotValid()
+    {
+        using var doc = JsonDocument.Parse("\"\\\"δοκιμή@example.com\"");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsFalse(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
+    public void TestTextAfterTheClosingDoubleQuoteIsNotValid()
+    {
+        using var doc = JsonDocument.Parse("\"\\\"δοκ\\\"ιμή@example.com\"");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsFalse(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
+    public void TestAnUnescapedDoubleQuoteInAnUnquotedLocalPartIsNotValid()
+    {
+        using var doc = JsonDocument.Parse("\"δοκ\\\"ιμή@example.com\"");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsFalse(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
+    public void TestATabInTheLocalPartIsNotValid()
+    {
+        using var doc = JsonDocument.Parse("\"δοκ\\tιμή@example.com\"");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsFalse(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
+    public void TestLocalPartIsRequired()
+    {
+        using var doc = JsonDocument.Parse("\"@example.com\"");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsFalse(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
+    public void TestAnEmptyStringIsNotValid()
+    {
+        using var doc = JsonDocument.Parse("\"\"");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsFalse(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
     public void TestADomainLabelStartingWithAHyphenIsNotValid()
     {
         using var doc = JsonDocument.Parse("\"δοκιμή@-example.com\"");
@@ -323,9 +451,49 @@ public class SuiteValidationOfAnInternationalizedEMailAddresses
     }
 
     [TestMethod]
+    public void TestASingleLabelNonASCIIDomainIsValid()
+    {
+        using var doc = JsonDocument.Parse("\"δοκιμή@테스트\"");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsTrue(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
+    public void TestASpaceInTheDomainIsNotValid()
+    {
+        using var doc = JsonDocument.Parse("\"δοκιμή@exa mple.com\"");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsFalse(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
+    public void TestADomainLabelStartingWithACombiningMarkIsNotValid()
+    {
+        using var doc = JsonDocument.Parse("\"δοκιμή@\\u0300례.테스트\"");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsFalse(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
     public void TestDomainIsRequired()
     {
         using var doc = JsonDocument.Parse("\"δοκιμή@\"");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsFalse(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
+    public void TestATrailingLineFeedIsNotValid()
+    {
+        using var doc = JsonDocument.Parse("\"δοκιμή@example.com\\n\"");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsFalse(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
+    public void TestATrailingCarriageReturnIsNotValid()
+    {
+        using var doc = JsonDocument.Parse("\"δοκιμή@example.com\\r\"");
         IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
         Assert.IsFalse(instance.Validate(ValidationContext.ValidContext).IsValid);
     }

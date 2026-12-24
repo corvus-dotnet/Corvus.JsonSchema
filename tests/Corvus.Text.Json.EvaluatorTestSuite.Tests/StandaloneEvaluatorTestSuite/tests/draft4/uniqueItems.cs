@@ -54,6 +54,27 @@ public class SuiteUniqueItemsValidation
     }
 
     [TestMethod]
+    public void TestZeroAndNegativeZeroAreNotUnique()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("[0, -0.0]");
+        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void TestZeroAndNegativeIntegerZeroAreNotUnique()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("[0, -0]");
+        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void TestZeroAndNegativeZeroInObjectsAreNotUnique()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("[{\"a\": 0}, {\"a\": -0.0}]");
+        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
     public void TestFalseIsNotEqualToZero()
     {
         using var doc = ParsedJsonDocument<JsonElement>.Parse("[0, false]");
@@ -207,6 +228,13 @@ public class SuiteUniqueItemsValidation
         Assert.IsTrue(s_fixture!.Evaluator.Evaluate(doc.RootElement));
     }
 
+    [TestMethod]
+    public void TestIgnoresObjectsWithRepeatedPropertyValues()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("{ \"a\": \"x\", \"b\": \"x\" }");
+        Assert.IsTrue(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
     public class Fixture
     {
         public CompiledEvaluator Evaluator { get; private set; }
@@ -262,6 +290,27 @@ public class SuiteUniqueItemsFalseValidation
     public void TestNumbersAreUniqueIfMathematicallyUnequal()
     {
         using var doc = ParsedJsonDocument<JsonElement>.Parse("[1.0, 1.00, 1]");
+        Assert.IsTrue(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void TestZeroAndNegativeZeroAreNotUnique()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("[0, -0.0]");
+        Assert.IsTrue(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void TestZeroAndNegativeIntegerZeroAreNotUnique()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("[0, -0]");
+        Assert.IsTrue(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void TestZeroAndNegativeZeroInObjectsAreNotUnique()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("[{\"a\": 0}, {\"a\": -0.0}]");
         Assert.IsTrue(s_fixture!.Evaluator.Evaluate(doc.RootElement));
     }
 
@@ -344,6 +393,64 @@ public class SuiteUniqueItemsFalseValidation
             this.Evaluator = await TestEvaluatorHelper.GenerateEvaluatorForVirtualFileAsync(
                 "tests/draft4/uniqueItems.json",
                 "{\n                \"uniqueItems\": false\n            }",
+                "StandaloneEvaluatorTestSuite.Draft4.UniqueItems",
+                "../../../../../JSON-Schema-Test-Suite/validation/tests",
+                "http://json-schema.org/draft-04/schema#",
+                validateFormat: false,
+                Assembly.GetExecutingAssembly());
+        }
+    }
+}
+
+[TestCategory("Draft4")]
+[TestClass]
+public class SuiteUniqueItemsWithStringsThatAreJavaScriptObjectPropertyNames
+{
+    private static Fixture? s_fixture;
+
+    [ClassInitialize]
+    public static async Task ClassInit(TestContext _)
+    {
+        s_fixture = new Fixture();
+        await s_fixture.InitializeAsync();
+    }
+
+    [ClassCleanup]
+    public static void ClassCleanupMethod()
+    {
+        s_fixture = null;
+    }
+
+    [TestMethod]
+    public void TestRepeatedProtoIsInvalid()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("[\"__proto__\", \"__proto__\"]");
+        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void TestRepeatedToStringIsInvalid()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("[\"toString\", \"toString\"]");
+        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void TestDistinctPropertyNamesAreValid()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("[\"__proto__\", \"toString\", \"constructor\"]");
+        Assert.IsTrue(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    public class Fixture
+    {
+        public CompiledEvaluator Evaluator { get; private set; }
+
+        public async Task InitializeAsync()
+        {
+            this.Evaluator = await TestEvaluatorHelper.GenerateEvaluatorForVirtualFileAsync(
+                "tests/draft4/uniqueItems.json",
+                "{\n                \"items\": { \"type\": \"string\" },\n                \"uniqueItems\": true\n            }",
                 "StandaloneEvaluatorTestSuite.Draft4.UniqueItems",
                 "../../../../../JSON-Schema-Test-Suite/validation/tests",
                 "http://json-schema.org/draft-04/schema#",

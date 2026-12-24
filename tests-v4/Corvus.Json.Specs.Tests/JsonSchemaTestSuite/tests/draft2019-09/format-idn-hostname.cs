@@ -651,6 +651,14 @@ public class SuiteValidationOfInternationalizedHostNames
     }
 
     [TestMethod]
+    public void TestAValidALabelWithAMixedCaseACEPrefix()
+    {
+        using var doc = JsonDocument.Parse("\"Xn--bcher-kva.example\"");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsTrue(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
     public void TestTheTwoArabicIndicDigitBlocksMayAppearInDifferentLabels()
     {
         using var doc = JsonDocument.Parse("\"\\u0628\\u0660.\\u0628\\u06f0\"");

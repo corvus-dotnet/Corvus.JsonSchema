@@ -223,6 +223,53 @@ public class SuiteUnevaluatedItemsWithUniformItems
 
 [TestCategory("Draft201909")]
 [TestClass]
+public class SuiteUnevaluatedItemsWithBooleanTrueItems
+{
+    private static Fixture? s_fixture;
+
+    [ClassInitialize]
+    public static async Task ClassInit(TestContext _)
+    {
+        s_fixture = new Fixture();
+        await s_fixture.InitializeAsync();
+    }
+
+    [ClassCleanup]
+    public static void ClassCleanupMethod()
+    {
+        s_fixture = null;
+    }
+
+    [TestMethod]
+    public void TestAllItemsAreEvaluated()
+    {
+        var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("[1, 2]");
+        Assert.IsTrue(dynamicInstance.EvaluateSchema());
+    }
+
+    public class Fixture
+    {
+        public DynamicJsonType DynamicJsonType { get; private set; }
+
+        public async Task InitializeAsync()
+        {
+            this.DynamicJsonType = await TestJsonSchemaCodeGenerator.GenerateTypeForVirtualFile(
+                "tests/draft2019-09/unevaluatedItems.json",
+                "{\n                \"items\": true,\n                \"unevaluatedItems\": false\n            }",
+                "JsonSchemaTestSuite.Draft201909.UnevaluatedItems",
+                "../../../../../JSON-Schema-Test-Suite/validation/tests",
+                "https://json-schema.org/draft/2019-09/schema",
+                validateFormat: false,
+                optionalAsNullable: false,
+                useImplicitOperatorString: false,
+                addExplicitUsings: false,
+                Assembly.GetExecutingAssembly());
+        }
+    }
+}
+
+[TestCategory("Draft201909")]
+[TestClass]
 public class SuiteUnevaluatedItemsWithTuple
 {
     private static Fixture? s_fixture;
@@ -892,6 +939,114 @@ public class SuiteUnevaluatedItemsWithIfThenElse
 
 [TestCategory("Draft201909")]
 [TestClass]
+public class SuiteUnevaluatedItemsWithNestedUnevaluatedItemsInThen
+{
+    private static Fixture? s_fixture;
+
+    [ClassInitialize]
+    public static async Task ClassInit(TestContext _)
+    {
+        s_fixture = new Fixture();
+        await s_fixture.InitializeAsync();
+    }
+
+    [ClassCleanup]
+    public static void ClassCleanupMethod()
+    {
+        s_fixture = null;
+    }
+
+    [TestMethod]
+    public void TestWhenIfMatchesThenEvaluatesEveryItem()
+    {
+        var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("[1, 2]");
+        Assert.IsTrue(dynamicInstance.EvaluateSchema());
+    }
+
+    [TestMethod]
+    public void TestWhenIfDoesnTMatchTheItemsAreUnevaluated()
+    {
+        var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("[1]");
+        Assert.IsFalse(dynamicInstance.EvaluateSchema());
+    }
+
+    public class Fixture
+    {
+        public DynamicJsonType DynamicJsonType { get; private set; }
+
+        public async Task InitializeAsync()
+        {
+            this.DynamicJsonType = await TestJsonSchemaCodeGenerator.GenerateTypeForVirtualFile(
+                "tests/draft2019-09/unevaluatedItems.json",
+                "{\n                \"if\": { \"minItems\": 2 },\n                \"then\": { \"unevaluatedItems\": true },\n                \"unevaluatedItems\": false\n            }",
+                "JsonSchemaTestSuite.Draft201909.UnevaluatedItems",
+                "../../../../../JSON-Schema-Test-Suite/validation/tests",
+                "https://json-schema.org/draft/2019-09/schema",
+                validateFormat: false,
+                optionalAsNullable: false,
+                useImplicitOperatorString: false,
+                addExplicitUsings: false,
+                Assembly.GetExecutingAssembly());
+        }
+    }
+}
+
+[TestCategory("Draft201909")]
+[TestClass]
+public class SuiteUnevaluatedItemsWithNestedUnevaluatedItemsInElse
+{
+    private static Fixture? s_fixture;
+
+    [ClassInitialize]
+    public static async Task ClassInit(TestContext _)
+    {
+        s_fixture = new Fixture();
+        await s_fixture.InitializeAsync();
+    }
+
+    [ClassCleanup]
+    public static void ClassCleanupMethod()
+    {
+        s_fixture = null;
+    }
+
+    [TestMethod]
+    public void TestWhenIfDoesnTMatchElseEvaluatesEveryItem()
+    {
+        var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("[1]");
+        Assert.IsTrue(dynamicInstance.EvaluateSchema());
+    }
+
+    [TestMethod]
+    public void TestWhenIfMatchesTheItemsAreUnevaluated()
+    {
+        var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("[1, 2]");
+        Assert.IsFalse(dynamicInstance.EvaluateSchema());
+    }
+
+    public class Fixture
+    {
+        public DynamicJsonType DynamicJsonType { get; private set; }
+
+        public async Task InitializeAsync()
+        {
+            this.DynamicJsonType = await TestJsonSchemaCodeGenerator.GenerateTypeForVirtualFile(
+                "tests/draft2019-09/unevaluatedItems.json",
+                "{\n                \"if\": { \"minItems\": 2 },\n                \"else\": { \"unevaluatedItems\": true },\n                \"unevaluatedItems\": false\n            }",
+                "JsonSchemaTestSuite.Draft201909.UnevaluatedItems",
+                "../../../../../JSON-Schema-Test-Suite/validation/tests",
+                "https://json-schema.org/draft/2019-09/schema",
+                validateFormat: false,
+                optionalAsNullable: false,
+                useImplicitOperatorString: false,
+                addExplicitUsings: false,
+                Assembly.GetExecutingAssembly());
+        }
+    }
+}
+
+[TestCategory("Draft201909")]
+[TestClass]
 public class SuiteUnevaluatedItemsWithBooleanSchemas
 {
     private static Fixture? s_fixture;
@@ -1425,6 +1580,60 @@ public class SuiteEvaluatedItemsCollectionNeedsToConsiderInstanceLocation
             this.DynamicJsonType = await TestJsonSchemaCodeGenerator.GenerateTypeForVirtualFile(
                 "tests/draft2019-09/unevaluatedItems.json",
                 "{\n                \"items\": [\n                    {\n                        \"items\": [true, { \"type\": \"string\" }]\n                    }\n                ],\n                \"unevaluatedItems\": false\n            }",
+                "JsonSchemaTestSuite.Draft201909.UnevaluatedItems",
+                "../../../../../JSON-Schema-Test-Suite/validation/tests",
+                "https://json-schema.org/draft/2019-09/schema",
+                validateFormat: false,
+                optionalAsNullable: false,
+                useImplicitOperatorString: false,
+                addExplicitUsings: false,
+                Assembly.GetExecutingAssembly());
+        }
+    }
+}
+
+[TestCategory("Draft201909")]
+[TestClass]
+public class SuiteEvaluatedItemsCollectionNeedsToConsiderInstanceLocationWithItems
+{
+    private static Fixture? s_fixture;
+
+    [ClassInitialize]
+    public static async Task ClassInit(TestContext _)
+    {
+        s_fixture = new Fixture();
+        await s_fixture.InitializeAsync();
+    }
+
+    [ClassCleanup]
+    public static void ClassCleanupMethod()
+    {
+        s_fixture = null;
+    }
+
+    [TestMethod]
+    public void TestWithOnlyTheNestedEvaluatedItem()
+    {
+        var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("[[\"foo\", \"bar\"]]");
+        Assert.IsTrue(dynamicInstance.EvaluateSchema());
+    }
+
+    [TestMethod]
+    public void TestWithAnUnevaluatedItemThatExistsAtAnotherLocation()
+    {
+        var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("[[\"foo\", \"bar\"], \"bar\"]");
+        Assert.IsFalse(dynamicInstance.EvaluateSchema());
+    }
+
+    public class Fixture
+    {
+        public DynamicJsonType DynamicJsonType { get; private set; }
+
+        public async Task InitializeAsync()
+        {
+            this.DynamicJsonType = await TestJsonSchemaCodeGenerator.GenerateTypeForVirtualFile(
+                "tests/draft2019-09/unevaluatedItems.json",
+                "{\n                \"items\": [\n                    {\n                        \"items\": { \"type\": \"string\" }\n                    }\n                ],\n                \"unevaluatedItems\": false\n            }",
                 "JsonSchemaTestSuite.Draft201909.UnevaluatedItems",
                 "../../../../../JSON-Schema-Test-Suite/validation/tests",
                 "https://json-schema.org/draft/2019-09/schema",

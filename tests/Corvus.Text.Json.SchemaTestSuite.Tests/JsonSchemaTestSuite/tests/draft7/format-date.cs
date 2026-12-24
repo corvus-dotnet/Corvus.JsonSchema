@@ -415,6 +415,13 @@ public class SuiteValidationOfDateStrings
     }
 
     [TestMethod]
+    public void TestInvalidATrailingNewlineIsNotPermitted()
+    {
+        var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("\"2024-01-15\\n\"");
+        Assert.IsFalse(dynamicInstance.EvaluateSchema());
+    }
+
+    [TestMethod]
     public void TestInvalidMonth00IsNotValidPerDateMonthRange0112()
     {
         var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("\"2024-00-15\"");

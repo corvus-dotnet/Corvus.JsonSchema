@@ -273,6 +273,34 @@ public class SuiteValidationOfRelativeJsonPointersRjp
     }
 
     [TestMethod]
+    public void TestUnicodeCharactersInTheJsonPointerPart()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("\"0/foo/bar/😎\"");
+        Assert.IsTrue(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void TestControlCharactersInTheJsonPointerPart()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("\"0/foo\\u0000bar\\n\\tbaz\"");
+        Assert.IsTrue(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void TestPercentSignInTheJsonPointerPart()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("\"0/c%d\"");
+        Assert.IsTrue(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void TestSpaceAsAReferenceTokenInTheJsonPointerPart()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("\"0/ \"");
+        Assert.IsTrue(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
     public void TestTrailingNewlineAfterTheNonNegativeInteger()
     {
         using var doc = ParsedJsonDocument<JsonElement>.Parse("\"1\\n\"");

@@ -354,6 +354,13 @@ public class SuiteValidationOfALabelPunycodeHostNames
     }
 
     [TestMethod]
+    public void TestAValidALabelWithAMixedCaseAcePrefix()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("\"Xn--bcher-kva.example\"");
+        Assert.IsTrue(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
     public void TestContainsIllegalCharU302eHangulSingleDotToneMark()
     {
         using var doc = ParsedJsonDocument<JsonElement>.Parse("\"xn--07jt112bpxg.xn--9t4b11yi5a\"");

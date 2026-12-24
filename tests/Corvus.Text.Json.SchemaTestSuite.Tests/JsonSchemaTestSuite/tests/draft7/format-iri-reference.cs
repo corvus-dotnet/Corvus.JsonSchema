@@ -184,6 +184,13 @@ public class SuiteValidationOfIriReferences
     }
 
     [TestMethod]
+    public void TestAPrivateUseCharacterUF0000InAFragmentIsInvalid()
+    {
+        var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("\"#q=󰀀\"");
+        Assert.IsFalse(dynamicInstance.EvaluateSchema());
+    }
+
+    [TestMethod]
     public void TestATrailingNewlineAfterAValidIriReferenceIsInvalid()
     {
         var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("\"/âππ\\n\"");

@@ -28,7 +28,7 @@ public class SuiteEcma262RegexDoesNotMatchTrailingNewline
     [TestMethod]
     public void TestMatchesInPythonButNotInEcma262()
     {
-        using var doc = ParsedJsonDocument<JsonElement>.Parse("\"abc\\\\n\"");
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("\"abc\\n\"");
         Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
     }
 
@@ -48,6 +48,78 @@ public class SuiteEcma262RegexDoesNotMatchTrailingNewline
             this.Evaluator = await TestEvaluatorHelper.GenerateEvaluatorForVirtualFileAsync(
                 "tests/draft7/optional/ecmascript-regex.json",
                 "{\n                \"type\": \"string\",\n                \"pattern\": \"^abc$\"\n            }",
+                "StandaloneEvaluatorTestSuite.Draft7.Optional.EcmascriptRegex",
+                "../../../../../JSON-Schema-Test-Suite/validation/tests",
+                "http://json-schema.org/draft-07/schema#",
+                validateFormat: false,
+                Assembly.GetExecutingAssembly());
+        }
+    }
+}
+
+[TestCategory("Draft7")]
+[TestClass]
+public class SuiteEcma262RegexDoesNotMatchLineTerminators
+{
+    private static Fixture? s_fixture;
+
+    [ClassInitialize]
+    public static async Task ClassInit(TestContext _)
+    {
+        s_fixture = new Fixture();
+        await s_fixture.InitializeAsync();
+    }
+
+    [ClassCleanup]
+    public static void ClassCleanupMethod()
+    {
+        s_fixture = null;
+    }
+
+    [TestMethod]
+    public void TestAnyOtherCharacterMatches()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("\"a\"");
+        Assert.IsTrue(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void TestLineFeedDoesNotMatch()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("\"\\n\"");
+        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void TestCarriageReturnDoesNotMatch()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("\"\\r\"");
+        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void TestLineSeparatorDoesNotMatch()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("\"\\u2028\"");
+        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void TestParagraphSeparatorDoesNotMatch()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("\"\\u2029\"");
+        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    public class Fixture
+    {
+        public CompiledEvaluator Evaluator { get; private set; }
+
+        public async Task InitializeAsync()
+        {
+            this.Evaluator = await TestEvaluatorHelper.GenerateEvaluatorForVirtualFileAsync(
+                "tests/draft7/optional/ecmascript-regex.json",
+                "{\n                \"type\": \"string\",\n                \"pattern\": \"^.$\"\n            }",
                 "StandaloneEvaluatorTestSuite.Draft7.Optional.EcmascriptRegex",
                 "../../../../../JSON-Schema-Test-Suite/validation/tests",
                 "http://json-schema.org/draft-07/schema#",

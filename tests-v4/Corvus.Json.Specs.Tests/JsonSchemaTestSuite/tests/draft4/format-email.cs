@@ -242,22 +242,6 @@ public class SuiteValidationOfEMailAddresses
     }
 
     [TestMethod]
-    public void TestAnInvalidDomain()
-    {
-        using var doc = JsonDocument.Parse("\"joe.bloggs@invalid=domain.com\"");
-        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
-        Assert.IsFalse(instance.Validate(ValidationContext.ValidContext).IsValid);
-    }
-
-    [TestMethod]
-    public void TestAnInvalidIPv4AddressLiteral()
-    {
-        using var doc = JsonDocument.Parse("\"joe.bloggs@[127.0.0.300]\"");
-        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
-        Assert.IsFalse(instance.Validate(ValidationContext.ValidContext).IsValid);
-    }
-
-    [TestMethod]
     public void TestTwoEmailAddressesIsNotValid()
     {
         using var doc = JsonDocument.Parse("\"user1@oceania.org, user2@oceania.org\"");
@@ -386,22 +370,6 @@ public class SuiteValidationOfEMailAddresses
     }
 
     [TestMethod]
-    public void TestATrailingSpaceIsNotValid()
-    {
-        using var doc = JsonDocument.Parse("\"a@iana.org \"");
-        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
-        Assert.IsFalse(instance.Validate(ValidationContext.ValidContext).IsValid);
-    }
-
-    [TestMethod]
-    public void TestALeadingSpaceIsNotValid()
-    {
-        using var doc = JsonDocument.Parse("\" a@iana.org\"");
-        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
-        Assert.IsFalse(instance.Validate(ValidationContext.ValidContext).IsValid);
-    }
-
-    [TestMethod]
     public void TestATabInTheLocalPartIsNotValid()
     {
         using var doc = JsonDocument.Parse("\"a\\tb@iana.org\"");
@@ -506,22 +474,6 @@ public class SuiteValidationOfEMailAddresses
     }
 
     [TestMethod]
-    public void TestADomainLabelStartingWithAHyphenIsNotValid()
-    {
-        using var doc = JsonDocument.Parse("\"test@-iana.org\"");
-        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
-        Assert.IsFalse(instance.Validate(ValidationContext.ValidContext).IsValid);
-    }
-
-    [TestMethod]
-    public void TestADomainLabelEndingWithAHyphenIsNotValid()
-    {
-        using var doc = JsonDocument.Parse("\"test@iana-.com\"");
-        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
-        Assert.IsFalse(instance.Validate(ValidationContext.ValidContext).IsValid);
-    }
-
-    [TestMethod]
     public void TestADomainStartingWithADotIsNotValid()
     {
         using var doc = JsonDocument.Parse("\"test@.iana.org\"");
@@ -562,38 +514,6 @@ public class SuiteValidationOfEMailAddresses
     }
 
     [TestMethod]
-    public void TestEmptyBracketsAfterTheAreNotValid()
-    {
-        using var doc = JsonDocument.Parse("\"a@[]\"");
-        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
-        Assert.IsFalse(instance.Validate(ValidationContext.ValidContext).IsValid);
-    }
-
-    [TestMethod]
-    public void TestAnIPv4AddressLiteralWithThreeOctetsIsNotValid()
-    {
-        using var doc = JsonDocument.Parse("\"a@[1.2.3]\"");
-        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
-        Assert.IsFalse(instance.Validate(ValidationContext.ValidContext).IsValid);
-    }
-
-    [TestMethod]
-    public void TestAnIPv4AddressLiteralWithFiveOctetsIsNotValid()
-    {
-        using var doc = JsonDocument.Parse("\"a@[1.2.3.4.5]\"");
-        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
-        Assert.IsFalse(instance.Validate(ValidationContext.ValidContext).IsValid);
-    }
-
-    [TestMethod]
-    public void TestBracketedContentThatIsNotAnAddressIsNotValid()
-    {
-        using var doc = JsonDocument.Parse("\"test@[RFC-5322-domain-literal]\"");
-        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
-        Assert.IsFalse(instance.Validate(ValidationContext.ValidContext).IsValid);
-    }
-
-    [TestMethod]
     public void TestADomainLabelBeforeTheOpeningBracketIsNotValid()
     {
         using var doc = JsonDocument.Parse("\"test@a[255.255.255.255]\"");
@@ -629,22 +549,6 @@ public class SuiteValidationOfEMailAddresses
     public void TestAColonInAnUnquotedLocalPartIsNotValid()
     {
         using var doc = JsonDocument.Parse("\"a:b@iana.org\"");
-        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
-        Assert.IsFalse(instance.Validate(ValidationContext.ValidContext).IsValid);
-    }
-
-    [TestMethod]
-    public void TestAParenthesisInAnUnquotedLocalPartIsNotValid()
-    {
-        using var doc = JsonDocument.Parse("\"test(comment)@iana.org\"");
-        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
-        Assert.IsFalse(instance.Validate(ValidationContext.ValidContext).IsValid);
-    }
-
-    [TestMethod]
-    public void TestAParenthesisInTheDomainIsNotValid()
-    {
-        using var doc = JsonDocument.Parse("\"a@b(c).org\"");
         IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
         Assert.IsFalse(instance.Validate(ValidationContext.ValidContext).IsValid);
     }

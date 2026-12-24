@@ -243,6 +243,14 @@ public class SuiteValidationOfURITemplates
     }
 
     [TestMethod]
+    public void TestAnEmptyPrefixModifierIsInvalid()
+    {
+        using var doc = JsonDocument.Parse("\"{var:}\"");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsFalse(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
     public void TestAFiveDigitPrefixMaxLengthIsInvalid()
     {
         using var doc = JsonDocument.Parse("\"{v:10000}\"");
@@ -483,9 +491,81 @@ public class SuiteValidationOfURITemplates
     }
 
     [TestMethod]
+    public void TestADoubleQuoteInALiteralIsInvalid()
+    {
+        using var doc = JsonDocument.Parse("\"a\\\"b\"");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsFalse(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
+    public void TestALessThanSignInALiteralIsInvalid()
+    {
+        using var doc = JsonDocument.Parse("\"a<b\"");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsFalse(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
+    public void TestAGreaterThanSignInALiteralIsInvalid()
+    {
+        using var doc = JsonDocument.Parse("\"a>b\"");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsFalse(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
+    public void TestABackslashInALiteralIsInvalid()
+    {
+        using var doc = JsonDocument.Parse("\"a\\\\b\"");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsFalse(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
+    public void TestACaretInALiteralIsInvalid()
+    {
+        using var doc = JsonDocument.Parse("\"a^b\"");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsFalse(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
+    public void TestABacktickInALiteralIsInvalid()
+    {
+        using var doc = JsonDocument.Parse("\"a`b\"");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsFalse(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
+    public void TestAVerticalBarInALiteralIsInvalid()
+    {
+        using var doc = JsonDocument.Parse("\"a|b\"");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsFalse(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
     public void TestADeleteCharacterInALiteralIsInvalid()
     {
         using var doc = JsonDocument.Parse("\"a\\u007fb\"");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsFalse(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
+    public void TestATabInALiteralIsInvalid()
+    {
+        using var doc = JsonDocument.Parse("\"a\\tb\"");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsFalse(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
+    public void TestATrailingLineFeedIsInvalid()
+    {
+        using var doc = JsonDocument.Parse("\"http://example.com/\\n\"");
         IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
         Assert.IsFalse(instance.Validate(ValidationContext.ValidContext).IsValid);
     }

@@ -627,6 +627,20 @@ public class SuiteConstWith0DoesNotMatchOtherZeroLikeTypes
     }
 
     [TestMethod]
+    public void TestNegativeIntegerZeroIsValid()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("-0");
+        Assert.IsTrue(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void TestNegativeFloatZeroIsValid()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("-0.0");
+        Assert.IsTrue(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
     public void TestEmptyObjectIsInvalid()
     {
         using var doc = ParsedJsonDocument<JsonElement>.Parse("{}");

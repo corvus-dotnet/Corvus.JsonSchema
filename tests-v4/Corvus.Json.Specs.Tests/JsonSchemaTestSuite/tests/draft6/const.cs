@@ -787,6 +787,22 @@ public class SuiteConstWith0DoesNotMatchOtherZeroLikeTypes
     }
 
     [TestMethod]
+    public void TestNegativeIntegerZeroIsValid()
+    {
+        using var doc = JsonDocument.Parse("-0");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsTrue(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
+    public void TestNegativeFloatZeroIsValid()
+    {
+        using var doc = JsonDocument.Parse("-0.0");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsTrue(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
     public void TestEmptyObjectIsInvalid()
     {
         using var doc = JsonDocument.Parse("{}");

@@ -322,6 +322,34 @@ public class SuiteValidationOfRelativeJsonPointersRjp
     }
 
     [TestMethod]
+    public void TestUnicodeCharactersInTheJsonPointerPart()
+    {
+        var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("\"0/foo/bar/😎\"");
+        Assert.IsTrue(dynamicInstance.EvaluateSchema());
+    }
+
+    [TestMethod]
+    public void TestControlCharactersInTheJsonPointerPart()
+    {
+        var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("\"0/foo\\u0000bar\\n\\tbaz\"");
+        Assert.IsTrue(dynamicInstance.EvaluateSchema());
+    }
+
+    [TestMethod]
+    public void TestPercentSignInTheJsonPointerPart()
+    {
+        var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("\"0/c%d\"");
+        Assert.IsTrue(dynamicInstance.EvaluateSchema());
+    }
+
+    [TestMethod]
+    public void TestSpaceAsAReferenceTokenInTheJsonPointerPart()
+    {
+        var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("\"0/ \"");
+        Assert.IsTrue(dynamicInstance.EvaluateSchema());
+    }
+
+    [TestMethod]
     public void TestTrailingNewlineAfterTheNonNegativeInteger()
     {
         var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("\"1\\n\"");

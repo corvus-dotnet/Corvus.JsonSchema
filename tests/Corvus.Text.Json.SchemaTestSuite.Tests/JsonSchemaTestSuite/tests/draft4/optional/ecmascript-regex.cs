@@ -27,7 +27,7 @@ public class SuiteEcma262RegexDoesNotMatchTrailingNewline
     [TestMethod]
     public void TestMatchesInPythonButNotInEcma262()
     {
-        var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("\"abc\\\\n\"");
+        var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("\"abc\\n\"");
         Assert.IsFalse(dynamicInstance.EvaluateSchema());
     }
 
@@ -47,6 +47,81 @@ public class SuiteEcma262RegexDoesNotMatchTrailingNewline
             this.DynamicJsonType = await TestJsonSchemaCodeGenerator.GenerateTypeForVirtualFile(
                 "tests/draft4/optional/ecmascript-regex.json",
                 "{\n                \"type\": \"string\",\n                \"pattern\": \"^abc$\"\n            }",
+                "JsonSchemaTestSuite.Draft4.Optional.EcmascriptRegex",
+                "../../../../../JSON-Schema-Test-Suite/validation/tests",
+                "http://json-schema.org/draft-04/schema#",
+                validateFormat: false,
+                optionalAsNullable: false,
+                useImplicitOperatorString: false,
+                addExplicitUsings: false,
+                Assembly.GetExecutingAssembly());
+        }
+    }
+}
+
+[TestCategory("Draft4")]
+[TestClass]
+public class SuiteEcma262RegexDoesNotMatchLineTerminators
+{
+    private static Fixture? s_fixture;
+
+    [ClassInitialize]
+    public static async Task ClassInit(TestContext _)
+    {
+        s_fixture = new Fixture();
+        await s_fixture.InitializeAsync();
+    }
+
+    [ClassCleanup]
+    public static void ClassCleanupMethod()
+    {
+        s_fixture = null;
+    }
+
+    [TestMethod]
+    public void TestAnyOtherCharacterMatches()
+    {
+        var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("\"a\"");
+        Assert.IsTrue(dynamicInstance.EvaluateSchema());
+    }
+
+    [TestMethod]
+    public void TestLineFeedDoesNotMatch()
+    {
+        var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("\"\\n\"");
+        Assert.IsFalse(dynamicInstance.EvaluateSchema());
+    }
+
+    [TestMethod]
+    public void TestCarriageReturnDoesNotMatch()
+    {
+        var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("\"\\r\"");
+        Assert.IsFalse(dynamicInstance.EvaluateSchema());
+    }
+
+    [TestMethod]
+    public void TestLineSeparatorDoesNotMatch()
+    {
+        var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("\"\\u2028\"");
+        Assert.IsFalse(dynamicInstance.EvaluateSchema());
+    }
+
+    [TestMethod]
+    public void TestParagraphSeparatorDoesNotMatch()
+    {
+        var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("\"\\u2029\"");
+        Assert.IsFalse(dynamicInstance.EvaluateSchema());
+    }
+
+    public class Fixture
+    {
+        public DynamicJsonType DynamicJsonType { get; private set; }
+
+        public async Task InitializeAsync()
+        {
+            this.DynamicJsonType = await TestJsonSchemaCodeGenerator.GenerateTypeForVirtualFile(
+                "tests/draft4/optional/ecmascript-regex.json",
+                "{\n                \"type\": \"string\",\n                \"pattern\": \"^.$\"\n            }",
                 "JsonSchemaTestSuite.Draft4.Optional.EcmascriptRegex",
                 "../../../../../JSON-Schema-Test-Suite/validation/tests",
                 "http://json-schema.org/draft-04/schema#",

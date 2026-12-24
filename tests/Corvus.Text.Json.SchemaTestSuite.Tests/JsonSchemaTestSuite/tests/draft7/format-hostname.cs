@@ -315,6 +315,13 @@ public class SuiteValidationOfALabelPunycodeHostNames
     }
 
     [TestMethod]
+    public void TestAValidALabelWithAMixedCaseAcePrefix()
+    {
+        var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("\"Xn--bcher-kva.example\"");
+        Assert.IsTrue(dynamicInstance.EvaluateSchema());
+    }
+
+    [TestMethod]
     public void TestContainsIllegalCharU302eHangulSingleDotToneMark()
     {
         var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("\"xn--07jt112bpxg.xn--9t4b11yi5a\"");

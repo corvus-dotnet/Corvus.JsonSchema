@@ -440,6 +440,27 @@ public class SuiteValidationOfDateTimeStrings
         Assert.IsFalse(dynamicInstance.EvaluateSchema());
     }
 
+    [TestMethod]
+    public void TestAnRfc9557TimeZoneSuffixIsInvalid()
+    {
+        var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("\"2022-07-08T00:14:07Z[Europe/London]\"");
+        Assert.IsFalse(dynamicInstance.EvaluateSchema());
+    }
+
+    [TestMethod]
+    public void TestAnRfc9557CriticalTimeZoneSuffixIsInvalid()
+    {
+        var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("\"2022-07-08T00:14:07+01:00[!Europe/Paris]\"");
+        Assert.IsFalse(dynamicInstance.EvaluateSchema());
+    }
+
+    [TestMethod]
+    public void TestAnRfc9557SuffixTagIsInvalid()
+    {
+        var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("\"2022-07-08T00:14:07Z[u-ca=chinese]\"");
+        Assert.IsFalse(dynamicInstance.EvaluateSchema());
+    }
+
     public class Fixture
     {
         public DynamicJsonType DynamicJsonType { get; private set; }

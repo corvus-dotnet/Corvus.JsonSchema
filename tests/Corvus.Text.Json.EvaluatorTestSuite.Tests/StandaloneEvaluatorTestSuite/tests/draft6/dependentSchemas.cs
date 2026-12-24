@@ -293,3 +293,54 @@ public class SuiteDependentSubschemaIncompatibleWithRootDependencies
         }
     }
 }
+
+[TestCategory("Draft6")]
+[TestClass]
+public class SuiteDependentSchemasWithAnEmptyStringPropertyNameDependencies
+{
+    private static Fixture? s_fixture;
+
+    [ClassInitialize]
+    public static async Task ClassInit(TestContext _)
+    {
+        s_fixture = new Fixture();
+        await s_fixture.InitializeAsync();
+    }
+
+    [ClassCleanup]
+    public static void ClassCleanupMethod()
+    {
+        s_fixture = null;
+    }
+
+    [TestMethod]
+    public void TestEmptyNameWithAValidDependentSchema()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("{ \"\": 1, \"foo\": 2 }");
+        Assert.IsTrue(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void TestEmptyNameWithAnInvalidDependentSchema()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("{ \"\": 1, \"foo\": \"bar\" }");
+        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    public class Fixture
+    {
+        public CompiledEvaluator Evaluator { get; private set; }
+
+        public async Task InitializeAsync()
+        {
+            this.Evaluator = await TestEvaluatorHelper.GenerateEvaluatorForVirtualFileAsync(
+                "tests/draft6/dependentSchemas.json",
+                "{\n                \"dependencies\": {\n                    \"\": {\n                        \"properties\": {\n                            \"foo\": { \"type\": \"integer\" }\n                        }\n                    }\n                }\n            }",
+                "StandaloneEvaluatorTestSuite.Draft6.DependentSchemas",
+                "../../../../../JSON-Schema-Test-Suite/validation/tests",
+                "http://json-schema.org/draft-06/schema#",
+                validateFormat: false,
+                Assembly.GetExecutingAssembly());
+        }
+    }
+}

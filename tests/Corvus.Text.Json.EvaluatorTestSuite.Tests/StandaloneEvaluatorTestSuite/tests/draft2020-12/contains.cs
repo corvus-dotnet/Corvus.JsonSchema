@@ -354,6 +354,136 @@ public class SuiteItemsContains
 
 [TestCategory("Draft202012")]
 [TestClass]
+public class SuitePrefixItemsContains
+{
+    private static Fixture? s_fixture;
+
+    [ClassInitialize]
+    public static async Task ClassInit(TestContext _)
+    {
+        s_fixture = new Fixture();
+        await s_fixture.InitializeAsync();
+    }
+
+    [ClassCleanup]
+    public static void ClassCleanupMethod()
+    {
+        s_fixture = null;
+    }
+
+    [TestMethod]
+    public void TestEmptyArray()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("[]");
+        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void TestShorterThanTheTupleNoMatchingItem()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("[\"user\"]");
+        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void TestShorterThanTheTupleMatchingItem()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("[\"admin\"]");
+        Assert.IsTrue(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void TestLongerThanTheTupleNoMatchingItem()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("[\"user\", 1, \"guest\"]");
+        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void TestLongerThanTheTupleMatchingItemAfterIt()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("[\"user\", 1, \"admin\"]");
+        Assert.IsTrue(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    public class Fixture
+    {
+        public CompiledEvaluator Evaluator { get; private set; }
+
+        public async Task InitializeAsync()
+        {
+            this.Evaluator = await TestEvaluatorHelper.GenerateEvaluatorForVirtualFileAsync(
+                "tests/draft2020-12/contains.json",
+                "{\n                \"prefixItems\": [true, { \"type\": \"number\" }],\n                \"contains\": { \"const\": \"admin\" }\n            }",
+                "StandaloneEvaluatorTestSuite.Draft202012.Contains",
+                "../../../../../JSON-Schema-Test-Suite/validation/tests",
+                "https://json-schema.org/draft/2020-12/schema",
+                validateFormat: false,
+                Assembly.GetExecutingAssembly());
+        }
+    }
+}
+
+[TestCategory("Draft202012")]
+[TestClass]
+public class SuiteContainsEvaluatesNestedArraysIndependently
+{
+    private static Fixture? s_fixture;
+
+    [ClassInitialize]
+    public static async Task ClassInit(TestContext _)
+    {
+        s_fixture = new Fixture();
+        await s_fixture.InitializeAsync();
+    }
+
+    [ClassCleanup]
+    public static void ClassCleanupMethod()
+    {
+        s_fixture = null;
+    }
+
+    [TestMethod]
+    public void TestMatchingArrayFollowedByAnEmptyArray()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("[[1], []]");
+        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void TestBothArraysContainAMatchingItem()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("[[1], [2]]");
+        Assert.IsTrue(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void TestSecondArrayContainsNoMatchingItem()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("[[1], [\"x\"]]");
+        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    public class Fixture
+    {
+        public CompiledEvaluator Evaluator { get; private set; }
+
+        public async Task InitializeAsync()
+        {
+            this.Evaluator = await TestEvaluatorHelper.GenerateEvaluatorForVirtualFileAsync(
+                "tests/draft2020-12/contains.json",
+                "{\n                \"items\": {\n                    \"contains\": {\n                        \"type\": \"number\"\n                    }\n                }\n            }",
+                "StandaloneEvaluatorTestSuite.Draft202012.Contains",
+                "../../../../../JSON-Schema-Test-Suite/validation/tests",
+                "https://json-schema.org/draft/2020-12/schema",
+                validateFormat: false,
+                Assembly.GetExecutingAssembly());
+        }
+    }
+}
+
+[TestCategory("Draft202012")]
+[TestClass]
 public class SuiteContainsWithFalseIfSubschema
 {
     private static Fixture? s_fixture;

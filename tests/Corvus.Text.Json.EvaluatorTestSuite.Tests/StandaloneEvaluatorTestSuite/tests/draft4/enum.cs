@@ -596,6 +596,20 @@ public class SuiteEnumWith0DoesNotMatchFalse
         Assert.IsTrue(s_fixture!.Evaluator.Evaluate(doc.RootElement));
     }
 
+    [TestMethod]
+    public void TestNegativeIntegerZeroIsValid()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("-0");
+        Assert.IsTrue(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void TestNegativeFloatZeroIsValid()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("-0.0");
+        Assert.IsTrue(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
     public class Fixture
     {
         public CompiledEvaluator Evaluator { get; private set; }
@@ -932,6 +946,57 @@ public class SuiteCharactersWithTheSameVisualRepresentationButDifferentNumberOfC
             this.Evaluator = await TestEvaluatorHelper.GenerateEvaluatorForVirtualFileAsync(
                 "tests/draft4/enum.json",
                 "{\n                \"enum\": [\"ä\"]\n            }",
+                "StandaloneEvaluatorTestSuite.Draft4.Enum",
+                "../../../../../JSON-Schema-Test-Suite/validation/tests",
+                "http://json-schema.org/draft-04/schema#",
+                validateFormat: false,
+                Assembly.GetExecutingAssembly());
+        }
+    }
+}
+
+[TestCategory("Draft4")]
+[TestClass]
+public class SuiteEnumAlongsideType
+{
+    private static Fixture? s_fixture;
+
+    [ClassInitialize]
+    public static async Task ClassInit(TestContext _)
+    {
+        s_fixture = new Fixture();
+        await s_fixture.InitializeAsync();
+    }
+
+    [ClassCleanup]
+    public static void ClassCleanupMethod()
+    {
+        s_fixture = null;
+    }
+
+    [TestMethod]
+    public void TestAListedIntegerIsValid()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("1");
+        Assert.IsTrue(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void TestAnUnlistedIntegerIsInvalid()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("3");
+        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    public class Fixture
+    {
+        public CompiledEvaluator Evaluator { get; private set; }
+
+        public async Task InitializeAsync()
+        {
+            this.Evaluator = await TestEvaluatorHelper.GenerateEvaluatorForVirtualFileAsync(
+                "tests/draft4/enum.json",
+                "{\n                \"type\": \"integer\",\n                \"enum\": [\n                    1,\n                    2\n                ]\n            }",
                 "StandaloneEvaluatorTestSuite.Draft4.Enum",
                 "../../../../../JSON-Schema-Test-Suite/validation/tests",
                 "http://json-schema.org/draft-04/schema#",

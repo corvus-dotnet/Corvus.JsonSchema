@@ -440,6 +440,168 @@ public class SuiteItemsContains
 
 [TestCategory("Draft202012")]
 [TestClass]
+public class SuitePrefixItemsContains
+{
+    private static Fixture? s_fixture;
+
+    [ClassInitialize]
+    public static async Task ClassInit(TestContext _)
+    {
+        s_fixture = new Fixture();
+        await s_fixture.InitializeAsync();
+    }
+
+    [ClassCleanup]
+    public static void ClassCleanupMethod()
+    {
+        if (s_fixture is not null)
+        {
+            s_fixture.Dispose();
+            s_fixture = null;
+        }
+    }
+
+    [TestMethod]
+    public void TestEmptyArray()
+    {
+        using var doc = JsonDocument.Parse("[]");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsFalse(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
+    public void TestShorterThanTheTupleNoMatchingItem()
+    {
+        using var doc = JsonDocument.Parse("[\"user\"]");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsFalse(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
+    public void TestShorterThanTheTupleMatchingItem()
+    {
+        using var doc = JsonDocument.Parse("[\"admin\"]");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsTrue(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
+    public void TestLongerThanTheTupleNoMatchingItem()
+    {
+        using var doc = JsonDocument.Parse("[\"user\", 1, \"guest\"]");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsFalse(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
+    public void TestLongerThanTheTupleMatchingItemAfterIt()
+    {
+        using var doc = JsonDocument.Parse("[\"user\", 1, \"admin\"]");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsTrue(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    public class Fixture : IDisposable
+    {
+        private JsonSchemaBuilderDriver? _driver;
+
+        public global::System.Type GeneratedType { get; private set; } = null!;
+
+        public async Task InitializeAsync()
+        {
+            _driver = DriverFactory.CreateDraft202012Driver();
+            GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
+                "contains.json",
+                "#/tests/5/schema",
+                "JsonSchemaTestSuiteDraft202012Contains",
+                "PrefixItemsContains",
+                validateFormat: false,
+                optionalAsNullable: false,
+                useImplicitOperatorString: false);
+        }
+
+        public void Dispose()
+        {
+            _driver?.Dispose();
+        }
+    }
+}
+
+[TestCategory("Draft202012")]
+[TestClass]
+public class SuiteContainsEvaluatesNestedArraysIndependently
+{
+    private static Fixture? s_fixture;
+
+    [ClassInitialize]
+    public static async Task ClassInit(TestContext _)
+    {
+        s_fixture = new Fixture();
+        await s_fixture.InitializeAsync();
+    }
+
+    [ClassCleanup]
+    public static void ClassCleanupMethod()
+    {
+        if (s_fixture is not null)
+        {
+            s_fixture.Dispose();
+            s_fixture = null;
+        }
+    }
+
+    [TestMethod]
+    public void TestMatchingArrayFollowedByAnEmptyArray()
+    {
+        using var doc = JsonDocument.Parse("[[1], []]");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsFalse(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
+    public void TestBothArraysContainAMatchingItem()
+    {
+        using var doc = JsonDocument.Parse("[[1], [2]]");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsTrue(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
+    public void TestSecondArrayContainsNoMatchingItem()
+    {
+        using var doc = JsonDocument.Parse("[[1], [\"x\"]]");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsFalse(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    public class Fixture : IDisposable
+    {
+        private JsonSchemaBuilderDriver? _driver;
+
+        public global::System.Type GeneratedType { get; private set; } = null!;
+
+        public async Task InitializeAsync()
+        {
+            _driver = DriverFactory.CreateDraft202012Driver();
+            GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
+                "contains.json",
+                "#/tests/7/schema",
+                "JsonSchemaTestSuiteDraft202012Contains",
+                "ContainsEvaluatesNestedArraysIndependently",
+                validateFormat: false,
+                optionalAsNullable: false,
+                useImplicitOperatorString: false);
+        }
+
+        public void Dispose()
+        {
+            _driver?.Dispose();
+        }
+    }
+}
+
+[TestCategory("Draft202012")]
+[TestClass]
 public class SuiteContainsWithFalseIfSubschema
 {
     private static Fixture? s_fixture;
@@ -488,7 +650,7 @@ public class SuiteContainsWithFalseIfSubschema
             _driver = DriverFactory.CreateDraft202012Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "contains.json",
-                "#/tests/5/schema",
+                "#/tests/8/schema",
                 "JsonSchemaTestSuiteDraft202012Contains",
                 "ContainsWithFalseIfSubschema",
                 validateFormat: false,
@@ -545,7 +707,7 @@ public class SuiteContainsWithNullInstanceElements
             _driver = DriverFactory.CreateDraft202012Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "contains.json",
-                "#/tests/6/schema",
+                "#/tests/9/schema",
                 "JsonSchemaTestSuiteDraft202012Contains",
                 "ContainsWithNullInstanceElements",
                 validateFormat: false,
@@ -610,7 +772,7 @@ public class SuiteMinContainsWithoutContainsIsIgnored
             _driver = DriverFactory.CreateDraft202012Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "contains.json",
-                "#/tests/7/schema",
+                "#/tests/10/schema",
                 "JsonSchemaTestSuiteDraft202012Contains",
                 "MinContainsWithoutContainsIsIgnored",
                 validateFormat: false,
@@ -699,7 +861,7 @@ public class SuiteMinContains1WithContains
             _driver = DriverFactory.CreateDraft202012Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "contains.json",
-                "#/tests/8/schema",
+                "#/tests/11/schema",
                 "JsonSchemaTestSuiteDraft202012Contains",
                 "MinContains1WithContains",
                 validateFormat: false,
@@ -796,7 +958,7 @@ public class SuiteMinContains2WithContains
             _driver = DriverFactory.CreateDraft202012Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "contains.json",
-                "#/tests/9/schema",
+                "#/tests/12/schema",
                 "JsonSchemaTestSuiteDraft202012Contains",
                 "MinContains2WithContains",
                 validateFormat: false,
@@ -861,7 +1023,7 @@ public class SuiteMinContains2WithContainsWithADecimalValue
             _driver = DriverFactory.CreateDraft202012Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "contains.json",
-                "#/tests/10/schema",
+                "#/tests/13/schema",
                 "JsonSchemaTestSuiteDraft202012Contains",
                 "MinContains2WithContainsWithADecimalValue",
                 validateFormat: false,
@@ -942,7 +1104,7 @@ public class SuiteMaxContainsMinContains
             _driver = DriverFactory.CreateDraft202012Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "contains.json",
-                "#/tests/11/schema",
+                "#/tests/14/schema",
                 "JsonSchemaTestSuiteDraft202012Contains",
                 "MaxContainsMinContains",
                 validateFormat: false,
@@ -1023,7 +1185,7 @@ public class SuiteMaxContainsMinContains1
             _driver = DriverFactory.CreateDraft202012Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "contains.json",
-                "#/tests/12/schema",
+                "#/tests/15/schema",
                 "JsonSchemaTestSuiteDraft202012Contains",
                 "MaxContainsMinContains1",
                 validateFormat: false,
@@ -1088,7 +1250,7 @@ public class SuiteMinContains0
             _driver = DriverFactory.CreateDraft202012Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "contains.json",
-                "#/tests/13/schema",
+                "#/tests/16/schema",
                 "JsonSchemaTestSuiteDraft202012Contains",
                 "MinContains0",
                 validateFormat: false,
@@ -1161,7 +1323,7 @@ public class SuiteMinContains0WithMaxContains
             _driver = DriverFactory.CreateDraft202012Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "contains.json",
-                "#/tests/15/schema",
+                "#/tests/18/schema",
                 "JsonSchemaTestSuiteDraft202012Contains",
                 "MinContains0WithMaxContains",
                 validateFormat: false,
@@ -1226,7 +1388,7 @@ public class SuiteMaxContainsWithoutContainsIsIgnored
             _driver = DriverFactory.CreateDraft202012Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "contains.json",
-                "#/tests/16/schema",
+                "#/tests/19/schema",
                 "JsonSchemaTestSuiteDraft202012Contains",
                 "MaxContainsWithoutContainsIsIgnored",
                 validateFormat: false,
@@ -1315,7 +1477,7 @@ public class SuiteMaxContainsWithContains
             _driver = DriverFactory.CreateDraft202012Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "contains.json",
-                "#/tests/17/schema",
+                "#/tests/20/schema",
                 "JsonSchemaTestSuiteDraft202012Contains",
                 "MaxContainsWithContains",
                 validateFormat: false,
@@ -1380,7 +1542,7 @@ public class SuiteMaxContainsWithContainsValueWithADecimal
             _driver = DriverFactory.CreateDraft202012Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "contains.json",
-                "#/tests/18/schema",
+                "#/tests/21/schema",
                 "JsonSchemaTestSuiteDraft202012Contains",
                 "MaxContainsWithContainsValueWithADecimal",
                 validateFormat: false,
@@ -1453,7 +1615,7 @@ public class SuiteMinContainsMaxContains
             _driver = DriverFactory.CreateDraft202012Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "contains.json",
-                "#/tests/19/schema",
+                "#/tests/22/schema",
                 "JsonSchemaTestSuiteDraft202012Contains",
                 "MinContainsMaxContains",
                 validateFormat: false,
@@ -1518,7 +1680,7 @@ public class SuiteMaxContains0WithMinContains0
             _driver = DriverFactory.CreateDraft202012Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "contains.json",
-                "#/tests/20/schema",
+                "#/tests/23/schema",
                 "JsonSchemaTestSuiteDraft202012Contains",
                 "MaxContains0WithMinContains0",
                 validateFormat: false,

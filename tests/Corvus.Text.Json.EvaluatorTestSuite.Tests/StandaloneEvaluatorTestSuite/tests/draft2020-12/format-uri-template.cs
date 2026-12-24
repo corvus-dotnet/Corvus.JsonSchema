@@ -198,6 +198,13 @@ public class SuiteValidationOfUriTemplates
     }
 
     [TestMethod]
+    public void TestAnEmptyPrefixModifierIsInvalid()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("\"{var:}\"");
+        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
     public void TestAFiveDigitPrefixMaxLengthIsInvalid()
     {
         using var doc = ParsedJsonDocument<JsonElement>.Parse("\"{v:10000}\"");
@@ -408,9 +415,72 @@ public class SuiteValidationOfUriTemplates
     }
 
     [TestMethod]
+    public void TestADoubleQuoteInALiteralIsInvalid()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("\"a\\\"b\"");
+        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void TestALessThanSignInALiteralIsInvalid()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("\"a<b\"");
+        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void TestAGreaterThanSignInALiteralIsInvalid()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("\"a>b\"");
+        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void TestABackslashInALiteralIsInvalid()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("\"a\\\\b\"");
+        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void TestACaretInALiteralIsInvalid()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("\"a^b\"");
+        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void TestABacktickInALiteralIsInvalid()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("\"a`b\"");
+        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void TestAVerticalBarInALiteralIsInvalid()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("\"a|b\"");
+        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
     public void TestADeleteCharacterInALiteralIsInvalid()
     {
         using var doc = ParsedJsonDocument<JsonElement>.Parse("\"a\\u007fb\"");
+        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void TestATabInALiteralIsInvalid()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("\"a\\tb\"");
+        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void TestATrailingLineFeedIsInvalid()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("\"http://example.com/\\n\"");
         Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
     }
 

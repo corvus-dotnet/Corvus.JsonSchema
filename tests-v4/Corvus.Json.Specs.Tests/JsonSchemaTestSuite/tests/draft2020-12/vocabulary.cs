@@ -67,13 +67,13 @@ public class SuiteSchemaThatUsesCustomMetaschemaWithNoValidationVocabulary
             _driver = DriverFactory.CreateDraft202012Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "vocabulary.json",
-                "#/tests/2/schema",
+                "#/tests/3/schema",
                 "JsonSchemaTestSuiteDraft202012Vocabulary",
                 "SchemaThatUsesCustomMetaschemaWithNoValidationVocabulary",
                 validateFormat: false,
                 optionalAsNullable: false,
                 useImplicitOperatorString: false,
-                externalSchemasPath: "#/tests/2/externalSchemas");
+                externalSchemasPath: "#/tests/3/externalSchemas");
         }
 
         public void Dispose()
@@ -133,13 +133,79 @@ public class SuiteIgnoreUnrecognizedOptionalVocabularyDynamicAnchor
             _driver = DriverFactory.CreateDraft202012Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "vocabulary.json",
-                "#/tests/3/schema",
+                "#/tests/4/schema",
                 "JsonSchemaTestSuiteDraft202012Vocabulary",
                 "IgnoreUnrecognizedOptionalVocabularyDynamicAnchor",
                 validateFormat: false,
                 optionalAsNullable: false,
                 useImplicitOperatorString: false,
-                externalSchemasPath: "#/tests/3/externalSchemas");
+                externalSchemasPath: "#/tests/4/externalSchemas");
+        }
+
+        public void Dispose()
+        {
+            _driver?.Dispose();
+        }
+    }
+}
+
+[TestCategory("Draft202012")]
+[TestClass]
+public class SuiteSchemaAfterDefsStillAppliesToDefs
+{
+    private static Fixture? s_fixture;
+
+    [ClassInitialize]
+    public static async Task ClassInit(TestContext _)
+    {
+        s_fixture = new Fixture();
+        await s_fixture.InitializeAsync();
+    }
+
+    [ClassCleanup]
+    public static void ClassCleanupMethod()
+    {
+        if (s_fixture is not null)
+        {
+            s_fixture.Dispose();
+            s_fixture = null;
+        }
+    }
+
+    [TestMethod]
+    public void TestApplicatorVocabularyStillWorks()
+    {
+        using var doc = JsonDocument.Parse("{ \"badProperty\": \"this property should not exist\" }");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsFalse(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
+    public void TestNoValidationInvalidNumberButItStillValidates()
+    {
+        using var doc = JsonDocument.Parse("{ \"numberProperty\": 1 }");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsTrue(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    public class Fixture : IDisposable
+    {
+        private JsonSchemaBuilderDriver? _driver;
+
+        public global::System.Type GeneratedType { get; private set; } = null!;
+
+        public async Task InitializeAsync()
+        {
+            _driver = DriverFactory.CreateDraft202012Driver();
+            GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
+                "vocabulary.json",
+                "#/tests/5/schema",
+                "JsonSchemaTestSuiteDraft202012Vocabulary",
+                "SchemaAfterDefsStillAppliesToDefs",
+                validateFormat: false,
+                optionalAsNullable: false,
+                useImplicitOperatorString: false,
+                externalSchemasPath: "#/tests/5/externalSchemas");
         }
 
         public void Dispose()

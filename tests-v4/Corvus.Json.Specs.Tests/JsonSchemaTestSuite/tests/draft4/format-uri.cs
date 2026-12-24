@@ -465,6 +465,46 @@ public class SuiteValidationOfURIs
         Assert.IsFalse(instance.Validate(ValidationContext.ValidContext).IsValid);
     }
 
+    [TestMethod]
+    public void TestAURIWithAPortIsValid()
+    {
+        using var doc = JsonDocument.Parse("\"http://example.com:8080/\"");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsTrue(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
+    public void TestAURIWithAnIPv6LiteralAndAPortIsValid()
+    {
+        using var doc = JsonDocument.Parse("\"http://[::1]:8080/\"");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsTrue(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
+    public void TestAURIWithUserInformationBeforeAnIPv6LiteralIsValid()
+    {
+        using var doc = JsonDocument.Parse("\"http://user@[::1]/\"");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsTrue(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
+    public void TestAURIWithAnEmptyPortIsValid()
+    {
+        using var doc = JsonDocument.Parse("\"http://example.com:/\"");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsTrue(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
+    public void TestALineFeedBeforeTheColonOfTheSchemeIsInvalid()
+    {
+        using var doc = JsonDocument.Parse("\"http\\n://example.com/\"");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsFalse(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
     public class Fixture : IDisposable
     {
         private JsonSchemaBuilderDriver? _driver;

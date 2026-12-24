@@ -413,6 +413,13 @@ public class SuiteValidationOfDateStrings
     }
 
     [TestMethod]
+    public void TestInvalidATrailingNewlineIsNotPermitted()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("\"2024-01-15\\n\"");
+        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
     public void TestInvalidMonth00IsNotValidPerDateMonthRange0112()
     {
         using var doc = ParsedJsonDocument<JsonElement>.Parse("\"2024-00-15\"");

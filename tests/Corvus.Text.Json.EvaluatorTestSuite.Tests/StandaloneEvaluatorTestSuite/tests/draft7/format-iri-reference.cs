@@ -182,6 +182,13 @@ public class SuiteValidationOfIriReferences
     }
 
     [TestMethod]
+    public void TestAPrivateUseCharacterUF0000InAFragmentIsInvalid()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("\"#q=󰀀\"");
+        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
     public void TestATrailingNewlineAfterAValidIriReferenceIsInvalid()
     {
         using var doc = ParsedJsonDocument<JsonElement>.Parse("\"/âππ\\n\"");

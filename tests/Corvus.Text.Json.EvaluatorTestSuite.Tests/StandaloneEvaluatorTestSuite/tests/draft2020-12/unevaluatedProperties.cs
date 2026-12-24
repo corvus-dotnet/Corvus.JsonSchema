@@ -931,6 +931,64 @@ public class SuiteUnevaluatedPropertiesWithIfThenElseElseNotDefined
 
 [TestCategory("Draft202012")]
 [TestClass]
+public class SuiteUnevaluatedPropertiesWithRefAndIfThenThenNotTaken
+{
+    private static Fixture? s_fixture;
+
+    [ClassInitialize]
+    public static async Task ClassInit(TestContext _)
+    {
+        s_fixture = new Fixture();
+        await s_fixture.InitializeAsync();
+    }
+
+    [ClassCleanup]
+    public static void ClassCleanupMethod()
+    {
+        s_fixture = null;
+    }
+
+    [TestMethod]
+    public void TestWhenIfIsTrueSizeIsEvaluatedByRefAndThen()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("{ \"kind\": \"a\", \"size\": 1 }");
+        Assert.IsTrue(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void TestWhenIfIsFalseSizeIsStillEvaluatedByRef()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("{ \"kind\": \"b\", \"size\": 1 }");
+        Assert.IsTrue(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void TestWhenIfIsFalseAndHasUnevaluatedProperties()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("{ \"kind\": \"b\", \"size\": 1, \"extra\": true }");
+        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    public class Fixture
+    {
+        public CompiledEvaluator Evaluator { get; private set; }
+
+        public async Task InitializeAsync()
+        {
+            this.Evaluator = await TestEvaluatorHelper.GenerateEvaluatorForVirtualFileAsync(
+                "tests/draft2020-12/unevaluatedProperties.json",
+                "{\n                \"type\": \"object\",\n                \"$ref\": \"#/$defs/base\",\n                \"properties\": {\n                    \"kind\": { \"enum\": [\"a\", \"b\"] }\n                },\n                \"if\": {\n                    \"properties\": {\n                        \"kind\": { \"const\": \"a\" }\n                    }\n                },\n                \"then\": {\n                    \"properties\": {\n                        \"size\": { \"type\": \"number\" }\n                    }\n                },\n                \"unevaluatedProperties\": false,\n                \"$defs\": {\n                    \"base\": {\n                        \"properties\": {\n                            \"size\": true\n                        }\n                    }\n                }\n            }",
+                "StandaloneEvaluatorTestSuite.Draft202012.UnevaluatedProperties",
+                "../../../../../JSON-Schema-Test-Suite/validation/tests",
+                "https://json-schema.org/draft/2020-12/schema",
+                validateFormat: false,
+                Assembly.GetExecutingAssembly());
+        }
+    }
+}
+
+[TestCategory("Draft202012")]
+[TestClass]
 public class SuiteUnevaluatedPropertiesWithDependentSchemas
 {
     private static Fixture? s_fixture;
@@ -2528,6 +2586,57 @@ public class SuiteEvaluatedPropertiesCollectionNeedsToConsiderInstanceLocationWi
             this.Evaluator = await TestEvaluatorHelper.GenerateEvaluatorForVirtualFileAsync(
                 "tests/draft2020-12/unevaluatedProperties.json",
                 "{\n                \"properties\": {\n                    \"foo\": {\n                        \"additionalProperties\": { \"type\": \"string\" }\n                    }\n                },\n                \"unevaluatedProperties\": false\n            }",
+                "StandaloneEvaluatorTestSuite.Draft202012.UnevaluatedProperties",
+                "../../../../../JSON-Schema-Test-Suite/validation/tests",
+                "https://json-schema.org/draft/2020-12/schema",
+                validateFormat: false,
+                Assembly.GetExecutingAssembly());
+        }
+    }
+}
+
+[TestCategory("Draft202012")]
+[TestClass]
+public class SuiteUnevaluatedPropertiesAlongsideUnevaluatedItems
+{
+    private static Fixture? s_fixture;
+
+    [ClassInitialize]
+    public static async Task ClassInit(TestContext _)
+    {
+        s_fixture = new Fixture();
+        await s_fixture.InitializeAsync();
+    }
+
+    [ClassCleanup]
+    public static void ClassCleanupMethod()
+    {
+        s_fixture = null;
+    }
+
+    [TestMethod]
+    public void TestAnEmptyObjectIsValid()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("{}");
+        Assert.IsTrue(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void TestAnObjectWithAPropertyIsInvalid()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("{\n                        \"foo\": 1\n                    }");
+        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    public class Fixture
+    {
+        public CompiledEvaluator Evaluator { get; private set; }
+
+        public async Task InitializeAsync()
+        {
+            this.Evaluator = await TestEvaluatorHelper.GenerateEvaluatorForVirtualFileAsync(
+                "tests/draft2020-12/unevaluatedProperties.json",
+                "{\n                \"unevaluatedItems\": false,\n                \"unevaluatedProperties\": false\n            }",
                 "StandaloneEvaluatorTestSuite.Draft202012.UnevaluatedProperties",
                 "../../../../../JSON-Schema-Test-Suite/validation/tests",
                 "https://json-schema.org/draft/2020-12/schema",

@@ -981,6 +981,67 @@ public class SuiteUnevaluatedPropertiesWithIfThenElseElseNotDefined
 
 [TestCategory("Draft202012")]
 [TestClass]
+public class SuiteUnevaluatedPropertiesWithRefAndIfThenThenNotTaken
+{
+    private static Fixture? s_fixture;
+
+    [ClassInitialize]
+    public static async Task ClassInit(TestContext _)
+    {
+        s_fixture = new Fixture();
+        await s_fixture.InitializeAsync();
+    }
+
+    [ClassCleanup]
+    public static void ClassCleanupMethod()
+    {
+        s_fixture = null;
+    }
+
+    [TestMethod]
+    public void TestWhenIfIsTrueSizeIsEvaluatedByRefAndThen()
+    {
+        var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("{ \"kind\": \"a\", \"size\": 1 }");
+        Assert.IsTrue(dynamicInstance.EvaluateSchema());
+    }
+
+    [TestMethod]
+    public void TestWhenIfIsFalseSizeIsStillEvaluatedByRef()
+    {
+        var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("{ \"kind\": \"b\", \"size\": 1 }");
+        Assert.IsTrue(dynamicInstance.EvaluateSchema());
+    }
+
+    [TestMethod]
+    public void TestWhenIfIsFalseAndHasUnevaluatedProperties()
+    {
+        var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("{ \"kind\": \"b\", \"size\": 1, \"extra\": true }");
+        Assert.IsFalse(dynamicInstance.EvaluateSchema());
+    }
+
+    public class Fixture
+    {
+        public DynamicJsonType DynamicJsonType { get; private set; }
+
+        public async Task InitializeAsync()
+        {
+            this.DynamicJsonType = await TestJsonSchemaCodeGenerator.GenerateTypeForVirtualFile(
+                "tests/draft2020-12/unevaluatedProperties.json",
+                "{\n                \"type\": \"object\",\n                \"$ref\": \"#/$defs/base\",\n                \"properties\": {\n                    \"kind\": { \"enum\": [\"a\", \"b\"] }\n                },\n                \"if\": {\n                    \"properties\": {\n                        \"kind\": { \"const\": \"a\" }\n                    }\n                },\n                \"then\": {\n                    \"properties\": {\n                        \"size\": { \"type\": \"number\" }\n                    }\n                },\n                \"unevaluatedProperties\": false,\n                \"$defs\": {\n                    \"base\": {\n                        \"properties\": {\n                            \"size\": true\n                        }\n                    }\n                }\n            }",
+                "JsonSchemaTestSuite.Draft202012.UnevaluatedProperties",
+                "../../../../../JSON-Schema-Test-Suite/validation/tests",
+                "https://json-schema.org/draft/2020-12/schema",
+                validateFormat: false,
+                optionalAsNullable: false,
+                useImplicitOperatorString: false,
+                addExplicitUsings: false,
+                Assembly.GetExecutingAssembly());
+        }
+    }
+}
+
+[TestCategory("Draft202012")]
+[TestClass]
 public class SuiteUnevaluatedPropertiesWithDependentSchemas
 {
     private static Fixture? s_fixture;
@@ -2656,6 +2717,60 @@ public class SuiteEvaluatedPropertiesCollectionNeedsToConsiderInstanceLocationWi
             this.DynamicJsonType = await TestJsonSchemaCodeGenerator.GenerateTypeForVirtualFile(
                 "tests/draft2020-12/unevaluatedProperties.json",
                 "{\n                \"properties\": {\n                    \"foo\": {\n                        \"additionalProperties\": { \"type\": \"string\" }\n                    }\n                },\n                \"unevaluatedProperties\": false\n            }",
+                "JsonSchemaTestSuite.Draft202012.UnevaluatedProperties",
+                "../../../../../JSON-Schema-Test-Suite/validation/tests",
+                "https://json-schema.org/draft/2020-12/schema",
+                validateFormat: false,
+                optionalAsNullable: false,
+                useImplicitOperatorString: false,
+                addExplicitUsings: false,
+                Assembly.GetExecutingAssembly());
+        }
+    }
+}
+
+[TestCategory("Draft202012")]
+[TestClass]
+public class SuiteUnevaluatedPropertiesAlongsideUnevaluatedItems
+{
+    private static Fixture? s_fixture;
+
+    [ClassInitialize]
+    public static async Task ClassInit(TestContext _)
+    {
+        s_fixture = new Fixture();
+        await s_fixture.InitializeAsync();
+    }
+
+    [ClassCleanup]
+    public static void ClassCleanupMethod()
+    {
+        s_fixture = null;
+    }
+
+    [TestMethod]
+    public void TestAnEmptyObjectIsValid()
+    {
+        var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("{}");
+        Assert.IsTrue(dynamicInstance.EvaluateSchema());
+    }
+
+    [TestMethod]
+    public void TestAnObjectWithAPropertyIsInvalid()
+    {
+        var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("{\n                        \"foo\": 1\n                    }");
+        Assert.IsFalse(dynamicInstance.EvaluateSchema());
+    }
+
+    public class Fixture
+    {
+        public DynamicJsonType DynamicJsonType { get; private set; }
+
+        public async Task InitializeAsync()
+        {
+            this.DynamicJsonType = await TestJsonSchemaCodeGenerator.GenerateTypeForVirtualFile(
+                "tests/draft2020-12/unevaluatedProperties.json",
+                "{\n                \"unevaluatedItems\": false,\n                \"unevaluatedProperties\": false\n            }",
                 "JsonSchemaTestSuite.Draft202012.UnevaluatedProperties",
                 "../../../../../JSON-Schema-Test-Suite/validation/tests",
                 "https://json-schema.org/draft/2020-12/schema",

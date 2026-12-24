@@ -247,6 +247,13 @@ public class SuiteValidationOfIrIs
     }
 
     [TestMethod]
+    public void TestAPrivateUseCharacterUF0000InAFragmentIsInvalid()
+    {
+        var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("\"http://ƒøø.ßår/#q=󰀀\"");
+        Assert.IsFalse(dynamicInstance.EvaluateSchema());
+    }
+
+    [TestMethod]
     public void TestNonAsciiCharacterInSchemeIsInvalid()
     {
         var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("\"htτp://example.com\"");
@@ -286,6 +293,34 @@ public class SuiteValidationOfIrIs
     {
         var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("\"http://ƒøø.ßår/[::1]\"");
         Assert.IsFalse(dynamicInstance.EvaluateSchema());
+    }
+
+    [TestMethod]
+    public void TestAValidIriWithAPort()
+    {
+        var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("\"http://ƒøø.ßår:8080/\"");
+        Assert.IsTrue(dynamicInstance.EvaluateSchema());
+    }
+
+    [TestMethod]
+    public void TestAnEmptyPortIsValid()
+    {
+        var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("\"http://example.com:/\"");
+        Assert.IsTrue(dynamicInstance.EvaluateSchema());
+    }
+
+    [TestMethod]
+    public void TestAValidIriWithAnIPv6LiteralAndPort()
+    {
+        var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("\"http://[::1]:8080/\"");
+        Assert.IsTrue(dynamicInstance.EvaluateSchema());
+    }
+
+    [TestMethod]
+    public void TestAnAtSignInARootlessPathIsValid()
+    {
+        var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("\"mailto:user@example.com\"");
+        Assert.IsTrue(dynamicInstance.EvaluateSchema());
     }
 
     public class Fixture

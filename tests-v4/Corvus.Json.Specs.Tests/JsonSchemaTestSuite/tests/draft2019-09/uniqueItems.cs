@@ -65,6 +65,30 @@ public class SuiteUniqueItemsValidation
     }
 
     [TestMethod]
+    public void TestZeroAndNegativeZeroAreNotUnique()
+    {
+        using var doc = JsonDocument.Parse("[0, -0.0]");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsFalse(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
+    public void TestZeroAndNegativeIntegerZeroAreNotUnique()
+    {
+        using var doc = JsonDocument.Parse("[0, -0]");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsFalse(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
+    public void TestZeroAndNegativeZeroInObjectsAreNotUnique()
+    {
+        using var doc = JsonDocument.Parse("[{\"a\": 0}, {\"a\": -0.0}]");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsFalse(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
     public void TestFalseIsNotEqualToZero()
     {
         using var doc = JsonDocument.Parse("[0, false]");
@@ -240,6 +264,14 @@ public class SuiteUniqueItemsValidation
         Assert.IsTrue(instance.Validate(ValidationContext.ValidContext).IsValid);
     }
 
+    [TestMethod]
+    public void TestIgnoresObjectsWithRepeatedPropertyValues()
+    {
+        using var doc = JsonDocument.Parse("{ \"a\": \"x\", \"b\": \"x\" }");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsTrue(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
     public class Fixture : IDisposable
     {
         private JsonSchemaBuilderDriver? _driver;
@@ -309,6 +341,30 @@ public class SuiteUniqueItemsFalseValidation
     public void TestNumbersAreUniqueIfMathematicallyUnequal()
     {
         using var doc = JsonDocument.Parse("[1.0, 1.00, 1]");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsTrue(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
+    public void TestZeroAndNegativeZeroAreNotUnique()
+    {
+        using var doc = JsonDocument.Parse("[0, -0.0]");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsTrue(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
+    public void TestZeroAndNegativeIntegerZeroAreNotUnique()
+    {
+        using var doc = JsonDocument.Parse("[0, -0]");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsTrue(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
+    public void TestZeroAndNegativeZeroInObjectsAreNotUnique()
+    {
+        using var doc = JsonDocument.Parse("[{\"a\": 0}, {\"a\": -0.0}]");
         IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
         Assert.IsTrue(instance.Validate(ValidationContext.ValidContext).IsValid);
     }
@@ -421,6 +477,79 @@ public class SuiteUniqueItemsFalseValidation
 
 [TestCategory("Draft201909")]
 [TestClass]
+public class SuiteUniqueItemsWithStringsThatAreJavaScriptObjectPropertyNames
+{
+    private static Fixture? s_fixture;
+
+    [ClassInitialize]
+    public static async Task ClassInit(TestContext _)
+    {
+        s_fixture = new Fixture();
+        await s_fixture.InitializeAsync();
+    }
+
+    [ClassCleanup]
+    public static void ClassCleanupMethod()
+    {
+        if (s_fixture is not null)
+        {
+            s_fixture.Dispose();
+            s_fixture = null;
+        }
+    }
+
+    [TestMethod]
+    public void TestRepeatedProtoIsInvalid()
+    {
+        using var doc = JsonDocument.Parse("[\"__proto__\", \"__proto__\"]");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsFalse(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
+    public void TestRepeatedToStringIsInvalid()
+    {
+        using var doc = JsonDocument.Parse("[\"toString\", \"toString\"]");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsFalse(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
+    public void TestDistinctPropertyNamesAreValid()
+    {
+        using var doc = JsonDocument.Parse("[\"__proto__\", \"toString\", \"constructor\"]");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsTrue(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    public class Fixture : IDisposable
+    {
+        private JsonSchemaBuilderDriver? _driver;
+
+        public global::System.Type GeneratedType { get; private set; } = null!;
+
+        public async Task InitializeAsync()
+        {
+            _driver = DriverFactory.CreateDraft201909Driver();
+            GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
+                "uniqueItems.json",
+                "#/tests/2/schema",
+                "JsonSchemaTestSuiteDraft201909UniqueItems",
+                "UniqueItemsWithStringsThatAreJavaScriptObjectPropertyNames",
+                validateFormat: false,
+                optionalAsNullable: false,
+                useImplicitOperatorString: false);
+        }
+
+        public void Dispose()
+        {
+            _driver?.Dispose();
+        }
+    }
+}
+
+[TestCategory("Draft201909")]
+[TestClass]
 public class SuiteUniqueItemsWithAnArrayOfItems
 {
     private static Fixture? s_fixture;
@@ -517,7 +646,7 @@ public class SuiteUniqueItemsWithAnArrayOfItems
             _driver = DriverFactory.CreateDraft201909Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "uniqueItems.json",
-                "#/tests/3/schema",
+                "#/tests/4/schema",
                 "JsonSchemaTestSuiteDraft201909UniqueItems",
                 "UniqueItemsWithAnArrayOfItems",
                 validateFormat: false,
@@ -606,7 +735,7 @@ public class SuiteUniqueItemsWithAnArrayOfItemsAndAdditionalItemsFalse
             _driver = DriverFactory.CreateDraft201909Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "uniqueItems.json",
-                "#/tests/5/schema",
+                "#/tests/6/schema",
                 "JsonSchemaTestSuiteDraft201909UniqueItems",
                 "UniqueItemsWithAnArrayOfItemsAndAdditionalItemsFalse",
                 validateFormat: false,
@@ -719,7 +848,7 @@ public class SuiteUniqueItemsFalseWithAnArrayOfItems
             _driver = DriverFactory.CreateDraft201909Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "uniqueItems.json",
-                "#/tests/7/schema",
+                "#/tests/8/schema",
                 "JsonSchemaTestSuiteDraft201909UniqueItems",
                 "UniqueItemsFalseWithAnArrayOfItems",
                 validateFormat: false,
@@ -808,7 +937,7 @@ public class SuiteUniqueItemsFalseWithAnArrayOfItemsAndAdditionalItemsFalse
             _driver = DriverFactory.CreateDraft201909Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "uniqueItems.json",
-                "#/tests/9/schema",
+                "#/tests/10/schema",
                 "JsonSchemaTestSuiteDraft201909UniqueItems",
                 "UniqueItemsFalseWithAnArrayOfItemsAndAdditionalItemsFalse",
                 validateFormat: false,

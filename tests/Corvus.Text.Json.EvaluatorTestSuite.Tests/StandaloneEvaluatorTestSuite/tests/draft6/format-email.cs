@@ -203,20 +203,6 @@ public class SuiteValidationOfEMailAddresses
     }
 
     [TestMethod]
-    public void TestAnInvalidDomain()
-    {
-        using var doc = ParsedJsonDocument<JsonElement>.Parse("\"joe.bloggs@invalid=domain.com\"");
-        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
-    }
-
-    [TestMethod]
-    public void TestAnInvalidIPv4AddressLiteral()
-    {
-        using var doc = ParsedJsonDocument<JsonElement>.Parse("\"joe.bloggs@[127.0.0.300]\"");
-        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
-    }
-
-    [TestMethod]
     public void TestTwoEmailAddressesIsNotValid()
     {
         using var doc = ParsedJsonDocument<JsonElement>.Parse("\"user1@oceania.org, user2@oceania.org\"");
@@ -329,20 +315,6 @@ public class SuiteValidationOfEMailAddresses
     }
 
     [TestMethod]
-    public void TestATrailingSpaceIsNotValid()
-    {
-        using var doc = ParsedJsonDocument<JsonElement>.Parse("\"a@iana.org \"");
-        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
-    }
-
-    [TestMethod]
-    public void TestALeadingSpaceIsNotValid()
-    {
-        using var doc = ParsedJsonDocument<JsonElement>.Parse("\" a@iana.org\"");
-        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
-    }
-
-    [TestMethod]
     public void TestATabInTheLocalPartIsNotValid()
     {
         using var doc = ParsedJsonDocument<JsonElement>.Parse("\"a\\tb@iana.org\"");
@@ -434,20 +406,6 @@ public class SuiteValidationOfEMailAddresses
     }
 
     [TestMethod]
-    public void TestADomainLabelStartingWithAHyphenIsNotValid()
-    {
-        using var doc = ParsedJsonDocument<JsonElement>.Parse("\"test@-iana.org\"");
-        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
-    }
-
-    [TestMethod]
-    public void TestADomainLabelEndingWithAHyphenIsNotValid()
-    {
-        using var doc = ParsedJsonDocument<JsonElement>.Parse("\"test@iana-.com\"");
-        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
-    }
-
-    [TestMethod]
     public void TestADomainStartingWithADotIsNotValid()
     {
         using var doc = ParsedJsonDocument<JsonElement>.Parse("\"test@.iana.org\"");
@@ -483,34 +441,6 @@ public class SuiteValidationOfEMailAddresses
     }
 
     [TestMethod]
-    public void TestEmptyBracketsAfterTheAreNotValid()
-    {
-        using var doc = ParsedJsonDocument<JsonElement>.Parse("\"a@[]\"");
-        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
-    }
-
-    [TestMethod]
-    public void TestAnIPv4AddressLiteralWithThreeOctetsIsNotValid()
-    {
-        using var doc = ParsedJsonDocument<JsonElement>.Parse("\"a@[1.2.3]\"");
-        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
-    }
-
-    [TestMethod]
-    public void TestAnIPv4AddressLiteralWithFiveOctetsIsNotValid()
-    {
-        using var doc = ParsedJsonDocument<JsonElement>.Parse("\"a@[1.2.3.4.5]\"");
-        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
-    }
-
-    [TestMethod]
-    public void TestBracketedContentThatIsNotAnAddressIsNotValid()
-    {
-        using var doc = ParsedJsonDocument<JsonElement>.Parse("\"test@[RFC-5322-domain-literal]\"");
-        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
-    }
-
-    [TestMethod]
     public void TestADomainLabelBeforeTheOpeningBracketIsNotValid()
     {
         using var doc = ParsedJsonDocument<JsonElement>.Parse("\"test@a[255.255.255.255]\"");
@@ -542,20 +472,6 @@ public class SuiteValidationOfEMailAddresses
     public void TestAColonInAnUnquotedLocalPartIsNotValid()
     {
         using var doc = ParsedJsonDocument<JsonElement>.Parse("\"a:b@iana.org\"");
-        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
-    }
-
-    [TestMethod]
-    public void TestAParenthesisInAnUnquotedLocalPartIsNotValid()
-    {
-        using var doc = ParsedJsonDocument<JsonElement>.Parse("\"test(comment)@iana.org\"");
-        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
-    }
-
-    [TestMethod]
-    public void TestAParenthesisInTheDomainIsNotValid()
-    {
-        using var doc = ParsedJsonDocument<JsonElement>.Parse("\"a@b(c).org\"");
         Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
     }
 
