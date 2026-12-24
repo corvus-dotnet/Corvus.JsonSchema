@@ -60,13 +60,13 @@ public class PropertiesValidationHandler : IChildObjectPropertyValidationHandler
                 AppendPropertyValidation(generator, property);
             }
 
-            if (typeDeclaration.LocalEvaluatedPropertyType() is FallbackObjectPropertyType localEvaluatedProperty)
+            if (typeDeclaration.LocalEvaluatedPropertyTypeForValidation() is FallbackObjectPropertyType localEvaluatedProperty)
             {
                 bool enumeratorIsCorrectType = localEvaluatedProperty.ReducedType.LocatedSchema.Location == typeDeclaration.FallbackObjectPropertyType()?.ReducedType.LocatedSchema.Location;
                 AppendLocalEvaluatedProperty(generator, localEvaluatedProperty, enumeratorIsCorrectType);
             }
 
-            if (typeDeclaration.LocalAndAppliedEvaluatedPropertyType() is FallbackObjectPropertyType localAndAppliedEvaluatedProperty)
+            if (typeDeclaration.LocalAndAppliedEvaluatedPropertyTypeForValidation() is FallbackObjectPropertyType localAndAppliedEvaluatedProperty)
             {
                 bool enumeratorIsCorrectType = localAndAppliedEvaluatedProperty.ReducedType.LocatedSchema.Location == typeDeclaration.FallbackObjectPropertyType()?.ReducedType.LocatedSchema.Location;
                 AppendLocalAndAppliedEvaluatedProperty(generator, localAndAppliedEvaluatedProperty, enumeratorIsCorrectType);
@@ -263,5 +263,5 @@ public class PropertiesValidationHandler : IChildObjectPropertyValidationHandler
     }
 
     /// <inheritdoc/>
-    public bool RequiresPropertyNameAsString(TypeDeclaration typeDeclaration) => typeDeclaration.LocalEvaluatedPropertyType() is not null || typeDeclaration.LocalAndAppliedEvaluatedPropertyType() is not null;
+    public bool RequiresPropertyNameAsString(TypeDeclaration typeDeclaration) => typeDeclaration.LocalEvaluatedPropertyTypeForValidation() is not null || typeDeclaration.LocalAndAppliedEvaluatedPropertyTypeForValidation() is not null;
 }

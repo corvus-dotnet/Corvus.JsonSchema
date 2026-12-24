@@ -1,0 +1,80 @@
+[
+  {
+    "description": "additionalProperties false on a nullable object",
+    "schema": {
+      "type": "object",
+      "nullable": true,
+      "additionalProperties": false
+    },
+    "tests": [
+      {
+        "description": "an empty object is valid",
+        "data": {},
+        "valid": true
+      },
+      {
+        "description": "null is valid",
+        "data": null,
+        "valid": true
+      },
+      {
+        "description": "an object with a property is invalid",
+        "data": { "foo": 1 },
+        "valid": false
+      }
+    ]
+  },
+  {
+    "description": "additionalProperties with a schema on a nullable object",
+    "schema": {
+      "type": "object",
+      "nullable": true,
+      "properties": {
+        "id": { "type": "integer" }
+      },
+      "additionalProperties": { "type": "string" }
+    },
+    "tests": [
+      {
+        "description": "additional string properties are valid",
+        "data": { "id": 1, "name": "a" },
+        "valid": true
+      },
+      {
+        "description": "null is valid",
+        "data": null,
+        "valid": true
+      },
+      {
+        "description": "an additional property that is not a string is invalid",
+        "data": { "id": 1, "name": 2 },
+        "valid": false
+      }
+    ]
+  },
+  {
+    "description": "items on a nullable array",
+    "schema": {
+      "type": "array",
+      "nullable": true,
+      "items": { "type": "integer" }
+    },
+    "tests": [
+      {
+        "description": "an array of integers is valid",
+        "data": [ 1, 2 ],
+        "valid": true
+      },
+      {
+        "description": "null is valid",
+        "data": null,
+        "valid": true
+      },
+      {
+        "description": "an array with a string is invalid",
+        "data": [ 1, "a" ],
+        "valid": false
+      }
+    ]
+  }
+]

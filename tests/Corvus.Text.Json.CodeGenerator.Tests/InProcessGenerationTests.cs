@@ -1731,6 +1731,91 @@ public class InProcessGenerationTests
             "Expected the array validation constants to be wrapped in a CS0618 suppression.");
     }
 
+    [TestMethod]
+    public async Task GenerateCode_RefAlongsideDynamicRef_ComposesBothTargets()
+    {
+        // Regression test for issue #1090. A schema with two reference keywords was reduced to the
+        // target of the first, and naming the types then threw "The dotnet namespace metadata is not available."
+        string schemaContent = """
+            {
+              "$schema": "https://json-schema.org/draft/2020-12/schema",
+              "$ref": "#/$defs/integer",
+              "$dynamicRef": "#atLeastFive",
+              "$defs": {
+                "integer": { "type": "integer" },
+                "atLeastFive": { "$dynamicAnchor": "atLeastFive", "minimum": 5 }
+              }
+            }
+            """;
+
+        IReadOnlyCollection<GeneratedCodeFile> files = await GenerateInProcessFromContent(schemaContent);
+        string allCode = string.Join("\n", files.Select(f => f.FileContent));
+
+        StringAssert.Contains(allCode, "bool TryGetAsJsonInteger(out ", "the $ref target is composed");
+        StringAssert.Contains(allCode, "bool TryGetAsAtLeastFive(out ", "the $dynamicRef target is composed");
+    }
+
+    [TestMethod]
+    public async Task GenerateCode_RefAlongsideRecursiveRef_ComposesBothTargets()
+    {
+        // Regression test for issue #1090, in the 2019-09 form. The property type was reduced to the
+        // $ref target, so the generated type gave no access to the $recursiveRef target.
+        string schemaContent = """
+            {
+              "$schema": "https://json-schema.org/draft/2019-09/schema",
+              "$id": "https://example.com/refAlongsideRecursiveRef/tree",
+              "$recursiveAnchor": true,
+              "title": "Tree",
+              "type": "object",
+              "properties": {
+                "child": { "$ref": "#/$defs/named", "$recursiveRef": "#" }
+              },
+              "$defs": {
+                "named": { "required": [ "name" ] }
+              }
+            }
+            """;
+
+        IReadOnlyCollection<GeneratedCodeFile> files = await GenerateInProcessFromContent(schemaContent);
+        string allCode = string.Join("\n", files.Select(f => f.FileContent));
+
+        string[] composedTargets =
+            [.. Regex.Matches(allCode, @"public bool TryGetAs(\w+)\(out [\w.]+ result\)")
+                .Select(m => m.Groups[1].Value)
+                .Distinct()];
+
+        CollectionAssert.Contains(composedTargets, "Named", "the $ref target is composed");
+        Assert.AreEqual(2, composedTargets.Length, "the property type composes the $ref target and the $recursiveRef target");
+    }
+
+    [TestMethod]
+    public async Task GenerateCode_RefAlongsideRecursiveRef_SameInstanceCycle_IsRefused()
+    {
+        // Issue #1090. The second reference of a schema is no longer dropped, so a cycle that runs
+        // through it is found. Here the $recursiveRef leads back to the root for the same instance,
+        // which never terminates. Before the fix the schema was reduced to the $ref target, and the
+        // generated type validated without the $recursiveRef.
+        string schemaContent = """
+            {
+              "$schema": "https://json-schema.org/draft/2019-09/schema",
+              "$id": "https://example.com/refAlongsideRecursiveRef/cycle",
+              "$recursiveAnchor": true,
+              "anyOf": [
+                { "type": "null" },
+                { "$ref": "#/$defs/x", "$recursiveRef": "#" }
+              ],
+              "$defs": {
+                "x": { "type": [ "object", "null" ] }
+              }
+            }
+            """;
+
+        CircularSchemaReferenceException ex = await Assert.ThrowsExactlyAsync<CircularSchemaReferenceException>(
+            () => GenerateInProcessFromContent(schemaContent));
+
+        StringAssert.Contains(ex.ReferencingLocation + "|" + ex.ReferencedLocation, "anyOf/1");
+    }
+
     private static string NormalizeWhitespace(string code) => Regex.Replace(code, @"\s+", " ");
 
     internal static async Task<IReadOnlyCollection<GeneratedCodeFile>> GenerateInProcessFromContent(

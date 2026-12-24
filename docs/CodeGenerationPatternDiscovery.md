@@ -195,6 +195,21 @@ TupleTypeDeclaration? combined = typeDeclaration.TupleType();
 
 The same pattern applies to `ExplicitArrayItemsType()` / `ArrayItemsType()` and `ExplicitNonTupleItemsType()` / `NonTupleItemsType()`.
 
+### Types for validation
+
+All of the accessors above describe the strongly typed surface of the generated type. They return `null` when the schema does not imply exactly one core type (for example `"type": ["array", "null"]`, or a schema with no `type` that has both array and object keywords), because such a type has no single element type to expose. A validation keyword still applies to an array instance of such a schema. A generator that emits validation from these accessors would skip the keyword.
+
+Validation code is generated from accessors that depend only on the keywords of the schema itself:
+
+```csharp
+// The tuple, non-tuple items and unevaluated items to validate
+TupleTypeDeclaration? tuple = typeDeclaration.TupleTypeForValidation();
+ArrayItemsTypeDeclaration? items = typeDeclaration.NonTupleItemsTypeForValidation();
+ArrayItemsTypeDeclaration? unevaluatedItems = typeDeclaration.UnevaluatedItemsTypeForValidation();
+```
+
+The V4 validation handlers use these. Composed subschemas are not consulted, as each validates its own items.
+
 ---
 
 ## Tensors and Numeric Arrays
@@ -381,6 +396,8 @@ FallbackObjectPropertyType? localAndApplied =
     typeDeclaration.LocalAndAppliedEvaluatedPropertyType();
 ```
 
+These too describe the typed surface, and are `null` when the schema does not imply exactly one core type (for example `"type": ["object", "null"]`). Validation code uses `LocalEvaluatedPropertyTypeForValidation()` and `LocalAndAppliedEvaluatedPropertyTypeForValidation()`, which depend only on the keywords of the schema itself (see [Types for validation](#types-for-validation)).
+
 ### Pattern properties
 
 ```csharp
@@ -560,6 +577,8 @@ ReducedTypeDeclaration reduced = typeDeclaration.ReducedTypeDeclaration();
 TypeDeclaration resolvedType = reduced.ReducedType;
 JsonReference pathModifier = reduced.ReducedPathModifier;
 ```
+
+A schema is reducible only if every keyword it has permits reduction, and it has at most one reference keyword. A schema with two (`$ref` alongside `$dynamicRef`, or alongside `$recursiveRef` in draft 2019-09) applies both, so it is a type of its own that composes both targets.
 
 **`ReducedTypeDeclaration` struct:**
 

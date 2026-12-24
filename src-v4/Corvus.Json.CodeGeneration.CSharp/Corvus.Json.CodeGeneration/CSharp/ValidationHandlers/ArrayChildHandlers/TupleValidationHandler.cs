@@ -39,7 +39,7 @@ public class TupleValidationHandler : IChildArrayItemValidationHandler
             return generator;
         }
 
-        if (typeDeclaration.ExplicitTupleType() is TupleTypeDeclaration tupleTypeDeclaration)
+        if (typeDeclaration.TupleTypeForValidation() is TupleTypeDeclaration tupleTypeDeclaration)
         {
             generator
                 .AppendSeparatorLine()
@@ -102,12 +102,12 @@ public class TupleValidationHandler : IChildArrayItemValidationHandler
                     .AppendLineIndent("default:")
                     .PushIndent();
 
-            if (typeDeclaration.ExplicitNonTupleItemsType() is ArrayItemsTypeDeclaration explicitItemsType)
+            if (typeDeclaration.NonTupleItemsTypeForValidation() is ArrayItemsTypeDeclaration explicitItemsType)
             {
                 generator
                         .AppendValidateNonTupleItemsType(explicitItemsType, explicitItemsType.ReducedType == typeDeclaration.ArrayItemsType()?.ReducedType);
             }
-            else if (typeDeclaration.ExplicitUnevaluatedItemsType() is ArrayItemsTypeDeclaration explicitUnevaluatedItemsType)
+            else if (typeDeclaration.UnevaluatedItemsTypeForValidation() is ArrayItemsTypeDeclaration explicitUnevaluatedItemsType)
             {
                 generator
                         .AppendValidateUnevaluatedItemsType(explicitUnevaluatedItemsType, explicitUnevaluatedItemsType.ReducedType == typeDeclaration.ArrayItemsType()?.ReducedType);
