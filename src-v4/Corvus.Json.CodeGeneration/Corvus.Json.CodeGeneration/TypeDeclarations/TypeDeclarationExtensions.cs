@@ -1158,6 +1158,184 @@ public static class TypeDeclarationExtensions
     }
 
     /// <summary>
+    /// Gets the tuple items that the schema's own keywords declare, for validation.
+    /// </summary>
+    /// <param name="that">The type declaration for which to get the tuple type.</param>
+    /// <returns>The <see cref="TupleTypeDeclaration"/> to validate, or <see langword="null"/> if
+    /// the schema has no keyword that declares one.</returns>
+    /// <remarks>
+    /// <para>
+    /// <see cref="ExplicitTupleType(TypeDeclaration)"/> describes the strongly-typed surface of the
+    /// generated type, and is <see langword="null"/> when the schema does not imply exactly one
+    /// core type. A validation keyword still applies to an array instance of such a schema, so
+    /// validation code is generated from this value.
+    /// </para>
+    /// </remarks>
+    public static TupleTypeDeclaration? TupleTypeForValidation(this TypeDeclaration that)
+    {
+        if (!that.TryGetMetadata(nameof(TupleTypeForValidation), out TupleTypeDeclaration? tupleType))
+        {
+            tupleType = GetTupleTypeForValidation(that);
+            that.SetMetadata(nameof(TupleTypeForValidation), tupleType);
+        }
+
+        return tupleType;
+
+        static TupleTypeDeclaration? GetTupleTypeForValidation(TypeDeclaration typeDeclaration)
+        {
+            if (typeDeclaration.HasSiblingHidingKeyword())
+            {
+                return null;
+            }
+
+            TupleTypeDeclaration? declaration = null;
+
+            foreach (ITupleTypeProviderKeyword keyword in typeDeclaration.Keywords().OfType<ITupleTypeProviderKeyword>())
+            {
+                if (keyword.TryGetTupleType(typeDeclaration, out TupleTypeDeclaration? value) &&
+                    value is TupleTypeDeclaration tupleType &&
+                    tupleType.IsExplicit)
+                {
+                    if (declaration is null)
+                    {
+                        declaration = tupleType;
+                    }
+                    else if (!declaration.ItemsTypesSequenceEquals(tupleType))
+                    {
+                        // Two keywords declare different tuples; as for the typed surface,
+                        // neither is chosen.
+                        return null;
+                    }
+                }
+            }
+
+            return declaration;
+        }
+    }
+
+    /// <summary>
+    /// Gets the type of the items outside any tuple that the schema's own keywords declare,
+    /// for validation.
+    /// </summary>
+    /// <param name="that">The type declaration for which to get the items type.</param>
+    /// <returns>The <see cref="ArrayItemsTypeDeclaration"/> to validate, or <see langword="null"/> if
+    /// the schema has no keyword that declares one.</returns>
+    /// <remarks>
+    /// <para>
+    /// <see cref="ExplicitNonTupleItemsType(TypeDeclaration)"/> describes the strongly-typed surface
+    /// of the generated type. It is <see langword="null"/> when the schema does not imply exactly
+    /// one core type, and when a composed subschema declares a different items type. A validation
+    /// keyword still applies to an array instance of such a schema, so validation code is generated
+    /// from this value.
+    /// </para>
+    /// </remarks>
+    public static ArrayItemsTypeDeclaration? NonTupleItemsTypeForValidation(this TypeDeclaration that)
+    {
+        if (!that.TryGetMetadata(nameof(NonTupleItemsTypeForValidation), out ArrayItemsTypeDeclaration? itemsType))
+        {
+            itemsType =
+                GetItemsTypeForValidation(
+                    that,
+                    static (INonTupleArrayItemsTypeProviderKeyword k, TypeDeclaration t, out ArrayItemsTypeDeclaration? v) =>
+                        k.TryGetNonTupleArrayItemsType(t, out v));
+            that.SetMetadata(nameof(NonTupleItemsTypeForValidation), itemsType);
+        }
+
+        return itemsType;
+    }
+
+    /// <summary>
+    /// Gets the type of the unevaluated items that the schema's own keywords declare,
+    /// for validation.
+    /// </summary>
+    /// <param name="that">The type declaration for which to get the unevaluated items type.</param>
+    /// <returns>The <see cref="ArrayItemsTypeDeclaration"/> to validate, or <see langword="null"/> if
+    /// the schema has no keyword that declares one.</returns>
+    /// <remarks>
+    /// <para>
+    /// <see cref="ExplicitUnevaluatedItemsType(TypeDeclaration)"/> describes the strongly-typed surface
+    /// of the generated type. It is <see langword="null"/> when the schema does not imply exactly
+    /// one core type, and when a composed subschema declares a different unevaluated items type. A
+    /// validation keyword still applies to an array instance of such a schema, so validation code is
+    /// generated from this value.
+    /// </para>
+    /// </remarks>
+    public static ArrayItemsTypeDeclaration? UnevaluatedItemsTypeForValidation(this TypeDeclaration that)
+    {
+        if (!that.TryGetMetadata(nameof(UnevaluatedItemsTypeForValidation), out ArrayItemsTypeDeclaration? itemsType))
+        {
+            itemsType =
+                GetItemsTypeForValidation(
+                    that,
+                    static (IUnevaluatedArrayItemsTypeProviderKeyword k, TypeDeclaration t, out ArrayItemsTypeDeclaration? v) =>
+                        k.TryGetUnevaluatedArrayItemsType(t, out v));
+            that.SetMetadata(nameof(UnevaluatedItemsTypeForValidation), itemsType);
+        }
+
+        return itemsType;
+    }
+
+    /// <summary>
+    /// Gets the type of the properties not evaluated in the local scope that the schema's own
+    /// keywords declare (e.g. <c>additionalProperties</c>), for validation.
+    /// </summary>
+    /// <param name="that">The type declaration for which to get the property type.</param>
+    /// <returns>The <see cref="CodeGeneration.FallbackObjectPropertyType"/> to validate, or
+    /// <see langword="null"/> if the schema has no keyword that declares one.</returns>
+    /// <remarks>
+    /// <para>
+    /// <see cref="LocalEvaluatedPropertyType(TypeDeclaration)"/> describes the strongly-typed surface
+    /// of the generated type, and is <see langword="null"/> when the schema does not imply exactly
+    /// one core type. A validation keyword still applies to an object instance of such a schema, so
+    /// validation code is generated from this value.
+    /// </para>
+    /// </remarks>
+    public static FallbackObjectPropertyType? LocalEvaluatedPropertyTypeForValidation(this TypeDeclaration that)
+    {
+        if (!that.TryGetMetadata(nameof(LocalEvaluatedPropertyTypeForValidation), out FallbackObjectPropertyType? propertyType))
+        {
+            propertyType =
+                GetPropertyTypeForValidation(
+                    that,
+                    static (ILocalEvaluatedPropertyValidationKeyword k, TypeDeclaration t, out FallbackObjectPropertyType? v) =>
+                        k.TryGetFallbackObjectPropertyType(t, out v));
+            that.SetMetadata(nameof(LocalEvaluatedPropertyTypeForValidation), propertyType);
+        }
+
+        return propertyType;
+    }
+
+    /// <summary>
+    /// Gets the type of the properties not evaluated in the local-and-applied scope that the
+    /// schema's own keywords declare (e.g. <c>unevaluatedProperties</c>), for validation.
+    /// </summary>
+    /// <param name="that">The type declaration for which to get the property type.</param>
+    /// <returns>The <see cref="CodeGeneration.FallbackObjectPropertyType"/> to validate, or
+    /// <see langword="null"/> if the schema has no keyword that declares one.</returns>
+    /// <remarks>
+    /// <para>
+    /// <see cref="LocalAndAppliedEvaluatedPropertyType(TypeDeclaration)"/> describes the strongly-typed
+    /// surface of the generated type, and is <see langword="null"/> when the schema does not imply
+    /// exactly one core type. A validation keyword still applies to an object instance of such a
+    /// schema, so validation code is generated from this value.
+    /// </para>
+    /// </remarks>
+    public static FallbackObjectPropertyType? LocalAndAppliedEvaluatedPropertyTypeForValidation(this TypeDeclaration that)
+    {
+        if (!that.TryGetMetadata(nameof(LocalAndAppliedEvaluatedPropertyTypeForValidation), out FallbackObjectPropertyType? propertyType))
+        {
+            propertyType =
+                GetPropertyTypeForValidation(
+                    that,
+                    static (ILocalAndAppliedEvaluatedPropertyValidationKeyword k, TypeDeclaration t, out FallbackObjectPropertyType? v) =>
+                        k.TryGetFallbackObjectPropertyType(t, out v));
+            that.SetMetadata(nameof(LocalAndAppliedEvaluatedPropertyTypeForValidation), propertyType);
+        }
+
+        return propertyType;
+    }
+
+    /// <summary>
     /// Gets the explicit type of a tuple, or <see langword="null"/> if the type is not
     /// explicitly a strongly-typed tuple.
     /// </summary>
@@ -1893,11 +2071,26 @@ public static class TypeDeclarationExtensions
                 }
             }
 
+            bool hasReferenceKeyword = false;
+
             foreach (IKeyword keyword in presentKeywords)
             {
                 if (!keyword.CanReduce(locatedSchema.Schema))
                 {
                     return false;
+                }
+
+                if (keyword is IReferenceKeyword)
+                {
+                    if (hasReferenceKeyword)
+                    {
+                        // A schema with more than one reference keyword (e.g. $ref alongside
+                        // $dynamicRef) applies every one of them. Reduction replaces the schema
+                        // with the target of a single reference, which would drop the others.
+                        return false;
+                    }
+
+                    hasReferenceKeyword = true;
                 }
             }
 
@@ -2411,6 +2604,89 @@ public static class TypeDeclarationExtensions
         }
 
         typeDeclaration.SetMetadata(nameof(Format), foundFormat);
+    }
+
+    /// <summary>
+    /// Gets the explicit array items type that the schema's own keywords of the given kind declare.
+    /// </summary>
+    /// <remarks>
+    /// Unlike the types built for the strongly-typed surface in <see cref="BuildArrayTypes(TypeDeclaration)"/>,
+    /// the answer depends neither on the core types the schema implies nor on its composed subschemas
+    /// (which validate their own items).
+    /// </remarks>
+    private static ArrayItemsTypeDeclaration? GetItemsTypeForValidation<T>(
+        TypeDeclaration typeDeclaration,
+        ArrayItemKeywordAccessor<T> keywordAccessor)
+        where T : IArrayItemsTypeProviderKeyword
+    {
+        if (typeDeclaration.HasSiblingHidingKeyword())
+        {
+            return null;
+        }
+
+        ArrayItemsTypeDeclaration? declaration = null;
+
+        foreach (T keyword in typeDeclaration.Keywords().OfType<T>())
+        {
+            if (keywordAccessor(keyword, typeDeclaration, out ArrayItemsTypeDeclaration? value) &&
+                value is ArrayItemsTypeDeclaration itemsType &&
+                itemsType.IsExplicit)
+            {
+                if (declaration is null)
+                {
+                    declaration = itemsType;
+                }
+                else if (declaration.ReducedType != itemsType.ReducedType)
+                {
+                    // Two keywords declare different items types; as for the typed surface,
+                    // neither is chosen.
+                    return null;
+                }
+            }
+        }
+
+        return declaration;
+    }
+
+    /// <summary>
+    /// Gets the explicit fallback property type that the schema's own keywords of the given kind declare.
+    /// </summary>
+    /// <remarks>
+    /// Unlike the types built for the strongly-typed surface in <see cref="BuildObjectTypes(TypeDeclaration)"/>,
+    /// the answer does not depend on the core types the schema implies.
+    /// </remarks>
+    private static FallbackObjectPropertyType? GetPropertyTypeForValidation<T>(
+        TypeDeclaration typeDeclaration,
+        ObjectPropertyKeywordAccessor<T> keywordAccessor)
+        where T : IFallbackObjectPropertyTypeProviderKeyword
+    {
+        if (typeDeclaration.HasSiblingHidingKeyword())
+        {
+            return null;
+        }
+
+        FallbackObjectPropertyType? declaration = null;
+
+        foreach (T keyword in typeDeclaration.Keywords().OfType<T>())
+        {
+            if (keywordAccessor(keyword, typeDeclaration, out FallbackObjectPropertyType? value) &&
+                value is FallbackObjectPropertyType propertyType &&
+                propertyType.IsExplicit)
+            {
+                if (declaration is null)
+                {
+                    declaration = propertyType;
+                }
+                else if (declaration.ReducedType != propertyType.ReducedType)
+                {
+                    // Two keywords declare different property types; as for the typed surface,
+                    // neither is chosen.
+                    return null;
+                }
+            }
+        }
+
+        return declaration;
     }
 
     private static void BuildArrayTypes(TypeDeclaration typeDeclaration)

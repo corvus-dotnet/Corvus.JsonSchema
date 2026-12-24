@@ -25,6 +25,11 @@
 
     Run this after changing the SDK in global.json or an analyzer package. CI runs -Check and fails when the files are
     stale, so a new analyzer, or a new diagnostic in one, cannot silently start running on generated code.
+
+    Each analyzer is listed in the global config with its assembly version and the SDK or package it came from. Those
+    are a record of what the file was written from, and -Check does not compare them. The repository does not pin the
+    version of the packs the SDK brings in itself (Microsoft.NET.ILLink.Tasks), and with one SDK it was 10.0.15 on one
+    CI runner image and 10.0.16 on the next. -Check compares the analyzer types and the diagnostics.
 .PARAMETER Check
     Verify the files match what the analyzers in use require. Exits with code 1 if stale.
 .EXAMPLE
@@ -373,7 +378,10 @@ foreach ($note in $notes) { Write-Warning $note }
 
 if ($Check) {
     $stale = [System.Collections.Generic.List[string]]::new()
-    if (-not (Test-Path $GlobalConfigPath) -or [System.IO.File]::ReadAllText($GlobalConfigPath) -cne $globalText) { $stale.Add((Get-RelativePath $GlobalConfigPath)) }
+    # An analyzer's line is "# <type> (<assembly> <version>, <SDK or package and its version>)". The part in brackets
+    # depends on the machine (see the description), so only the type is compared.
+    $provenance = [regex]::new('(?m)^(# [^\s(]+) \([^)\r\n]*\)(?=\r?$)')
+    if (-not (Test-Path $GlobalConfigPath) -or $provenance.Replace([System.IO.File]::ReadAllText($GlobalConfigPath), '$1') -cne $provenance.Replace($globalText, '$1')) { $stale.Add((Get-RelativePath $GlobalConfigPath)) }
     if ($editorText -cne $newEditorText) { $stale.Add((Get-RelativePath $EditorConfigPath)) }
     if ($stale.Count -gt 0) {
         Write-Host "STALE: $($stale -join ', ') do not match the analyzers in use. Run update-generated-code-analyzer-config.ps1 and commit the result."

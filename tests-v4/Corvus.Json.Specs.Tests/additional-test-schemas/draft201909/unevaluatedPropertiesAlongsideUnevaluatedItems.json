@@ -1,0 +1,70 @@
+[
+  {
+    "description": "unevaluatedProperties alongside unevaluatedItems applies each to its own kind of instance",
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2019-09/schema",
+      "unevaluatedItems": false,
+      "unevaluatedProperties": false
+    },
+    "tests": [
+      {
+        "description": "an empty object is valid",
+        "data": {},
+        "valid": true
+      },
+      {
+        "description": "an object with a property is invalid",
+        "data": { "foo": 1 },
+        "valid": false
+      },
+      {
+        "description": "an empty array is valid",
+        "data": [],
+        "valid": true
+      },
+      {
+        "description": "an array with an item is invalid",
+        "data": [ 1 ],
+        "valid": false
+      },
+      {
+        "description": "a string is valid",
+        "data": "foo",
+        "valid": true
+      }
+    ]
+  },
+  {
+    "description": "unevaluatedProperties alongside unevaluatedItems with schemas",
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2019-09/schema",
+      "properties": {
+        "known": true
+      },
+      "unevaluatedItems": { "type": "integer" },
+      "unevaluatedProperties": { "type": "string" }
+    },
+    "tests": [
+      {
+        "description": "an object whose unevaluated property matches is valid",
+        "data": { "known": 1, "other": "text" },
+        "valid": true
+      },
+      {
+        "description": "an object whose unevaluated property does not match is invalid",
+        "data": { "known": 1, "other": 2 },
+        "valid": false
+      },
+      {
+        "description": "an array whose unevaluated items match is valid",
+        "data": [ 1, 2 ],
+        "valid": true
+      },
+      {
+        "description": "an array whose unevaluated item does not match is invalid",
+        "data": [ 1, "text" ],
+        "valid": false
+      }
+    ]
+  }
+]

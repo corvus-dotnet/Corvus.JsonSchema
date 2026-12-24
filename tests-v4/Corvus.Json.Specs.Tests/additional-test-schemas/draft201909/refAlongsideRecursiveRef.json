@@ -1,0 +1,44 @@
+[
+  {
+    "description": "$recursiveRef alongside $ref applies both",
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2019-09/schema",
+      "$id": "https://example.com/refAlongsideRecursiveRef/tree",
+      "$recursiveAnchor": true,
+      "type": "object",
+      "properties": {
+        "child": {
+          "$ref": "#/$defs/named",
+          "$recursiveRef": "#"
+        }
+      },
+      "$defs": {
+        "named": {
+          "required": [ "name" ]
+        }
+      }
+    },
+    "tests": [
+      {
+        "description": "a child valid against both is valid",
+        "data": { "child": { "name": "a" } },
+        "valid": true
+      },
+      {
+        "description": "a child valid only against $recursiveRef is invalid",
+        "data": { "child": {} },
+        "valid": false
+      },
+      {
+        "description": "a child valid only against $ref is invalid",
+        "data": { "child": [ "name" ] },
+        "valid": false
+      },
+      {
+        "description": "a grandchild valid only against $recursiveRef is invalid",
+        "data": { "child": { "name": "a", "child": {} } },
+        "valid": false
+      }
+    ]
+  }
+]

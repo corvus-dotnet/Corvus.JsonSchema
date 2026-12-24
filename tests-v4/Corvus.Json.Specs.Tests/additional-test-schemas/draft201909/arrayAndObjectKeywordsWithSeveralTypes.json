@@ -1,0 +1,422 @@
+[
+  {
+    "description": "additionalProperties applies when the schema permits null as well as an object",
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2019-09/schema",
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false
+    },
+    "tests": [
+      {
+        "description": "an empty object is valid",
+        "data": {},
+        "valid": true
+      },
+      {
+        "description": "an object with a property is invalid",
+        "data": {
+          "foo": 1
+        },
+        "valid": false
+      },
+      {
+        "description": "null is valid",
+        "data": null,
+        "valid": true
+      }
+    ]
+  },
+  {
+    "description": "additionalProperties with a schema applies alongside properties when several types are permitted",
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2019-09/schema",
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "a": true
+      },
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "tests": [
+      {
+        "description": "an additional property that matches is valid",
+        "data": {
+          "a": 1,
+          "b": "text"
+        },
+        "valid": true
+      },
+      {
+        "description": "an additional property that does not match is invalid",
+        "data": {
+          "a": 1,
+          "b": 2
+        },
+        "valid": false
+      },
+      {
+        "description": "null is valid",
+        "data": null,
+        "valid": true
+      }
+    ]
+  },
+  {
+    "description": "items applies when the schema permits null as well as an array",
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2019-09/schema",
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "integer"
+      }
+    },
+    "tests": [
+      {
+        "description": "an array of matching items is valid",
+        "data": [
+          1,
+          2
+        ],
+        "valid": true
+      },
+      {
+        "description": "an array with an item that does not match is invalid",
+        "data": [
+          1,
+          "a"
+        ],
+        "valid": false
+      },
+      {
+        "description": "null is valid",
+        "data": null,
+        "valid": true
+      }
+    ]
+  },
+  {
+    "description": "a closed tuple applies when the schema permits null as well as an array",
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2019-09/schema",
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": [
+        {
+          "type": "integer"
+        }
+      ],
+      "additionalItems": false
+    },
+    "tests": [
+      {
+        "description": "a matching tuple is valid",
+        "data": [
+          1
+        ],
+        "valid": true
+      },
+      {
+        "description": "a tuple whose item does not match is invalid",
+        "data": [
+          "x"
+        ],
+        "valid": false
+      },
+      {
+        "description": "an item beyond the tuple is invalid",
+        "data": [
+          1,
+          2
+        ],
+        "valid": false
+      },
+      {
+        "description": "null is valid",
+        "data": null,
+        "valid": true
+      }
+    ]
+  },
+  {
+    "description": "a tuple with a schema for the remaining items applies when several types are permitted",
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2019-09/schema",
+      "type": [
+        "array",
+        "string"
+      ],
+      "items": [
+        {
+          "type": "integer"
+        }
+      ],
+      "additionalItems": {
+        "type": "string"
+      }
+    },
+    "tests": [
+      {
+        "description": "matching items are valid",
+        "data": [
+          1,
+          "a"
+        ],
+        "valid": true
+      },
+      {
+        "description": "a remaining item that does not match is invalid",
+        "data": [
+          1,
+          2
+        ],
+        "valid": false
+      },
+      {
+        "description": "a tuple item that does not match is invalid",
+        "data": [
+          "a"
+        ],
+        "valid": false
+      },
+      {
+        "description": "a string is valid",
+        "data": "text",
+        "valid": true
+      }
+    ]
+  },
+  {
+    "description": "items and additionalProperties each apply to a schema with no type",
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2019-09/schema",
+      "items": false,
+      "additionalProperties": false
+    },
+    "tests": [
+      {
+        "description": "an empty object is valid",
+        "data": {},
+        "valid": true
+      },
+      {
+        "description": "an object with a property is invalid",
+        "data": {
+          "foo": 1
+        },
+        "valid": false
+      },
+      {
+        "description": "an empty array is valid",
+        "data": [],
+        "valid": true
+      },
+      {
+        "description": "an array with an item is invalid",
+        "data": [
+          1
+        ],
+        "valid": false
+      },
+      {
+        "description": "a string is valid",
+        "data": "text",
+        "valid": true
+      }
+    ]
+  },
+  {
+    "description": "additionalProperties applies alongside a keyword for another type",
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2019-09/schema",
+      "minLength": 2,
+      "additionalProperties": false
+    },
+    "tests": [
+      {
+        "description": "an empty object is valid",
+        "data": {},
+        "valid": true
+      },
+      {
+        "description": "an object with a property is invalid",
+        "data": {
+          "foo": 1
+        },
+        "valid": false
+      },
+      {
+        "description": "a short string is invalid",
+        "data": "a",
+        "valid": false
+      },
+      {
+        "description": "a long enough string is valid",
+        "data": "ab",
+        "valid": true
+      }
+    ]
+  },
+  {
+    "description": "items applies alongside a keyword for another type",
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2019-09/schema",
+      "minLength": 2,
+      "items": {
+        "type": "integer"
+      }
+    },
+    "tests": [
+      {
+        "description": "an array of matching items is valid",
+        "data": [
+          1
+        ],
+        "valid": true
+      },
+      {
+        "description": "an array with an item that does not match is invalid",
+        "data": [
+          "a"
+        ],
+        "valid": false
+      },
+      {
+        "description": "a short string is invalid",
+        "data": "a",
+        "valid": false
+      }
+    ]
+  },
+  {
+    "description": "items applies when a composed schema declares different items",
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2019-09/schema",
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "allOf": [
+        {
+          "items": {
+            "minLength": 2
+          }
+        }
+      ]
+    },
+    "tests": [
+      {
+        "description": "an item that matches both is valid",
+        "data": [
+          "ab"
+        ],
+        "valid": true
+      },
+      {
+        "description": "an item that does not match the schema's own items is invalid",
+        "data": [
+          1
+        ],
+        "valid": false
+      },
+      {
+        "description": "an item that does not match the composed items is invalid",
+        "data": [
+          "a"
+        ],
+        "valid": false
+      }
+    ]
+  },
+  {
+    "description": "unevaluatedProperties applies when the schema permits null as well as an object",
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2019-09/schema",
+      "type": [
+        "object",
+        "null"
+      ],
+      "properties": {
+        "a": true
+      },
+      "unevaluatedProperties": false
+    },
+    "tests": [
+      {
+        "description": "an evaluated property is valid",
+        "data": {
+          "a": 1
+        },
+        "valid": true
+      },
+      {
+        "description": "an unevaluated property is invalid",
+        "data": {
+          "b": 1
+        },
+        "valid": false
+      },
+      {
+        "description": "null is valid",
+        "data": null,
+        "valid": true
+      }
+    ]
+  },
+  {
+    "description": "unevaluatedItems applies when the schema permits null as well as an array",
+    "schema": {
+      "$schema": "https://json-schema.org/draft/2019-09/schema",
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": [
+        {
+          "type": "integer"
+        }
+      ],
+      "unevaluatedItems": false
+    },
+    "tests": [
+      {
+        "description": "an evaluated item is valid",
+        "data": [
+          1
+        ],
+        "valid": true
+      },
+      {
+        "description": "an unevaluated item is invalid",
+        "data": [
+          1,
+          2
+        ],
+        "valid": false
+      },
+      {
+        "description": "a tuple item that does not match is invalid",
+        "data": [
+          "x"
+        ],
+        "valid": false
+      },
+      {
+        "description": "null is valid",
+        "data": null,
+        "valid": true
+      }
+    ]
+  }
+]

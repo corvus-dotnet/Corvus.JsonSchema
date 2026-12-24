@@ -27,18 +27,18 @@ public class ArrayItemsValidationHandler : IChildArrayItemValidationHandler
     public CodeGenerator AppendArrayItemValidationCode(CodeGenerator generator, TypeDeclaration typeDeclaration)
     {
         // This is the emitter for the array items validation code if there is no tuple.
-        if (typeDeclaration.ExplicitTupleType() is not null)
+        if (typeDeclaration.TupleTypeForValidation() is not null)
         {
             return generator;
         }
 
-        if (typeDeclaration.ExplicitNonTupleItemsType() is ArrayItemsTypeDeclaration nonTupleItems)
+        if (typeDeclaration.NonTupleItemsTypeForValidation() is ArrayItemsTypeDeclaration nonTupleItems)
         {
             return generator
                 .AppendValidateNonTupleItemsType(nonTupleItems, nonTupleItems.ReducedType == typeDeclaration.ArrayItemsType()?.ReducedType);
         }
 
-        if (typeDeclaration.ExplicitUnevaluatedItemsType() is ArrayItemsTypeDeclaration unevaluatedItems)
+        if (typeDeclaration.UnevaluatedItemsTypeForValidation() is ArrayItemsTypeDeclaration unevaluatedItems)
         {
             return generator
                 .AppendValidateUnevaluatedItemsType(unevaluatedItems, unevaluatedItems.ReducedType == typeDeclaration.ArrayItemsType()?.ReducedType);
