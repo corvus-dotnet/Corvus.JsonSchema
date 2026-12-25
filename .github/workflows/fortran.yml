@@ -110,7 +110,8 @@ jobs:
           gh release download "$tag" -R "$GITHUB_REPOSITORY" -p "$asset" -D "$RUNNER_TEMP"
           mkdir -p "$RUNNER_TEMP/capi"
           case "$asset" in
-            *.zip) unzip -q "$RUNNER_TEMP/$asset" -d "$RUNNER_TEMP/capi-unpacked" ;;
+            # Only the Windows asset is a zip. PowerShell unpacks it: the runner's bash has no unzip on its path.
+            *.zip) pwsh -NoProfile -Command "Expand-Archive -Force -LiteralPath '$(cygpath -w "$RUNNER_TEMP/$asset")' -DestinationPath '$(cygpath -w "$RUNNER_TEMP/capi-unpacked")'" ;;
             *) mkdir -p "$RUNNER_TEMP/capi-unpacked" && tar -xzf "$RUNNER_TEMP/$asset" -C "$RUNNER_TEMP/capi-unpacked" ;;
           esac
           prefix="$RUNNER_TEMP/capi-unpacked/${asset%.*}"

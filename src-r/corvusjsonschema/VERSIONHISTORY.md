@@ -2,6 +2,10 @@
 
 The version history of the `corvusjsonschema` R package. It is versioned independently of the Corvus NuGet packages and of the [corvus-json-schema](../../src-rs/corvus-json-schema/VERSIONHISTORY.md) Rust crate it is built on.
 
+## V0.1.5
+
+V0.1.5 installs from source on Windows with Rust 1.101 or later. From that release, Rust's standard library needs the Windows `synchronization` library from whoever links a static library of it, and the package's `Makevars.win` did not name it, so the installation stopped at the link with undefined references to `WaitOnAddress`, `WakeByAddressSingle` and `WakeByAddressAll`. Versions 0.1.0 to 0.1.4 are affected, on Windows only and only when built with Rust 1.101 or later. The R interface and the evaluator are unchanged.
+
 ## V0.1.4
 
 V0.1.4 takes version 0.2.2 of the corvus-json-schema crate, which accepts a leap second in a `date-time` only on the 27 days that the IERS has ended with one, from 1972-06-30 to 2016-12-31 (23:59:60 UTC, in whatever offset the value is written). It accepted 23:59:60 UTC on any day. The R interface is unchanged, and the test suite runs the JSON-Schema-Test-Suite's leap-second cases, which it skipped.
