@@ -168,6 +168,16 @@ R CMD INSTALL src-r/corvusjsonschema
 This needs cargo and rustc 1.89 or later on the `PATH` (or in `~/.cargo/bin`), and on Windows Rtools with the
 `x86_64-pc-windows-gnu` Rust target (`rustup target add x86_64-pc-windows-gnu`). Cargo takes the crates from crates.io.
 
+On Windows the Rust version has an upper limit that depends on Rtools. Rust 1.101 and later need GNU Binutils 2.44 or
+later for that target, and Rtools 45 and earlier have an older linker, which makes a library that crashes when it is
+first used. The package refuses to build with that pair and says so. Build with Rust 1.100 instead:
+
+```sh
+rustup toolchain install 1.100 --target x86_64-pc-windows-gnu
+```
+
+Then set the environment variable `RUSTUP_TOOLCHAIN` to `1.100` and install the package.
+
 The tests are plain R scripts in `tests/`. `test_suite.R` runs the JSON-Schema-Test-Suite, found through the
 `JSON_SCHEMA_TEST_SUITE` environment variable or the repository's submodule, and needs jsonlite.
 

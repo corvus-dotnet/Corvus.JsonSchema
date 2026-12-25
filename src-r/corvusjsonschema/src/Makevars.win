@@ -4,7 +4,7 @@ TARGET = x86_64-pc-windows-gnu
 LIBDIR = rust/target/$(TARGET)/release
 STATLIB = $(LIBDIR)/libcorvusjsonschema.a
 # The system libraries Rust's standard library needs from whoever links a static library of it (rustc prints them:
-# cargo rustc -- --print native-static-libs). Rust 1.101 added synchronization, for WaitOnAddress and the
+# cargo rustc -- --print native-static-libs). Rust 1.100 added synchronization, for WaitOnAddress and the
 # WakeByAddress functions. Earlier versions do not need it, and linking it costs them nothing.
 PKG_LIBS = -L$(LIBDIR) -lcorvusjsonschema -lws2_32 -ladvapi32 -luserenv -lbcrypt -lntdll -lsynchronization
 

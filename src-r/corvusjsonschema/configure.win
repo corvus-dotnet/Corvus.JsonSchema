@@ -11,4 +11,31 @@ if ! command -v cargo >/dev/null 2>&1; then
   exit 1
 fi
 echo "using $(cargo --version) and $(rustc --version)"
+
+# Rust 1.101 and later use native thread-local storage on the GNU target, which GNU ld links correctly only from
+# Binutils 2.44 (the oldest that Rust supports for the target). An older ld writes a base relocation for every
+# access to a thread-local, which must have none. Once Windows loads the library anywhere but at its preferred
+# address, the first access reads through a corrupted offset and the R session dies. Rtools 45 and earlier have an
+# older ld. So that pair is refused here, where the reason can be given. A linker that is not GNU ld is let through.
+# (A Windows program ends its lines with a carriage return and a line feed, hence tr.)
+rust_minor=$(rustc --version | tr -d '\r' | sed -n 's/^rustc 1\.\([0-9][0-9]*\)\..*$/\1/p')
+cc=$("${R_HOME}/bin${R_ARCH_BIN}/R" CMD config CC 2>/dev/null | tr -d '\r')
+ld=$(${cc:-gcc} -print-prog-name=ld 2>/dev/null | tr -d '\r')
+ld_version=$("${ld:-ld}" --version 2>/dev/null | tr -d '\r' \
+  | sed -n '1s/^GNU ld .* \([0-9][0-9]*\.[0-9][0-9.]*\)$/\1/p')
+ld_major=$(echo "$ld_version" | cut -d. -f1)
+ld_minor=$(echo "$ld_version" | cut -d. -f2)
+if [ -n "$rust_minor" ] && [ "$rust_minor" -ge 101 ] && [ -n "$ld_version" ] \
+  && { [ "$ld_major" -lt 2 ] || { [ "$ld_major" -eq 2 ] && [ "$ld_minor" -lt 44 ]; }; }; then
+  echo "------------------------------------------------------------------------"
+  echo "corvusjsonschema cannot be built with Rust 1.$rust_minor and this linker"
+  echo "(GNU ld $ld_version). On Windows, Rust 1.101 and later need GNU Binutils 2.44"
+  echo "or later, and the library an older linker makes crashes when it is first"
+  echo "used. Rtools 45 and earlier have an older one. Build with Rust 1.100:"
+  echo "  rustup toolchain install 1.100 --target x86_64-pc-windows-gnu"
+  echo "then set the environment variable RUSTUP_TOOLCHAIN to 1.100 and install"
+  echo "the package again."
+  echo "------------------------------------------------------------------------"
+  exit 1
+fi
 exit 0

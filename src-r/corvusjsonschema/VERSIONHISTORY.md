@@ -4,7 +4,10 @@ The version history of the `corvusjsonschema` R package. It is versioned indepen
 
 ## V0.1.5
 
-V0.1.5 installs from source on Windows with Rust 1.101 or later. From that release, Rust's standard library needs the Windows `synchronization` library from whoever links a static library of it, and the package's `Makevars.win` did not name it, so the installation stopped at the link with undefined references to `WaitOnAddress`, `WakeByAddressSingle` and `WakeByAddressAll`. Versions 0.1.0 to 0.1.4 are affected, on Windows only and only when built with Rust 1.101 or later. The R interface and the evaluator are unchanged.
+V0.1.5 is for installing from source on Windows. The R interface and the evaluator are unchanged.
+
+- **It installs with Rust 1.100.** From that release, Rust's standard library needs the Windows `synchronization` library from whoever links a static library of it. The package's `Makevars.win` did not name it, so the installation stopped at the link with undefined references to `WaitOnAddress`, `WakeByAddressSingle` and `WakeByAddressAll`. Versions 0.1.0 to 0.1.4 are affected.
+- **It refuses Rust 1.101 or later with a linker older than GNU Binutils 2.44, and says why.** Rust 1.101 uses native thread-local storage on the `x86_64-pc-windows-gnu` target, and names Binutils 2.44 as the oldest it supports there. An older linker writes a base relocation for every access to a thread-local, so the library crashes at the first one once Windows has loaded it anywhere but at its preferred address. Rtools 45 and earlier have an older linker (2.43.1 in Rtools 45). The package's `configure.win` checks the pair and stops with the remedy, which is to build with Rust 1.100 (`rustup toolchain install 1.100 --target x86_64-pc-windows-gnu`, then `RUSTUP_TOOLCHAIN=1.100`). It builds as before once Rtools has Binutils 2.44.
 
 ## V0.1.4
 
