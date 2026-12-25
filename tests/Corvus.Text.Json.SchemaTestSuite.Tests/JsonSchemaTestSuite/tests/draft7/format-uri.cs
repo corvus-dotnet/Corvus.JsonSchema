@@ -400,6 +400,41 @@ public class SuiteValidationOfUrIs
         Assert.IsFalse(dynamicInstance.EvaluateSchema());
     }
 
+    [TestMethod]
+    public void TestAUriWithAPortIsValid()
+    {
+        var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("\"http://example.com:8080/\"");
+        Assert.IsTrue(dynamicInstance.EvaluateSchema());
+    }
+
+    [TestMethod]
+    public void TestAUriWithAnIPv6LiteralAndAPortIsValid()
+    {
+        var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("\"http://[::1]:8080/\"");
+        Assert.IsTrue(dynamicInstance.EvaluateSchema());
+    }
+
+    [TestMethod]
+    public void TestAUriWithUserInformationBeforeAnIPv6LiteralIsValid()
+    {
+        var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("\"http://user@[::1]/\"");
+        Assert.IsTrue(dynamicInstance.EvaluateSchema());
+    }
+
+    [TestMethod]
+    public void TestAUriWithAnEmptyPortIsValid()
+    {
+        var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("\"http://example.com:/\"");
+        Assert.IsTrue(dynamicInstance.EvaluateSchema());
+    }
+
+    [TestMethod]
+    public void TestALineFeedBeforeTheColonOfTheSchemeIsInvalid()
+    {
+        var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("\"http\\n://example.com/\"");
+        Assert.IsFalse(dynamicInstance.EvaluateSchema());
+    }
+
     public class Fixture
     {
         public DynamicJsonType DynamicJsonType { get; private set; }

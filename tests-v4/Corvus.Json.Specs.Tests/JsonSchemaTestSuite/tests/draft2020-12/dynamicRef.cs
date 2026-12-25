@@ -950,6 +950,71 @@ public class SuiteARefToADynamicAnchorInTheSameSchemaResourceBehavesLikeANormalR
 
 [TestCategory("Draft202012")]
 [TestClass]
+public class SuiteARefToADynamicAnchorIgnoresADynamicAnchorOfTheSameNameInTheDynamicScope
+{
+    private static Fixture? s_fixture;
+
+    [ClassInitialize]
+    public static async Task ClassInit(TestContext _)
+    {
+        s_fixture = new Fixture();
+        await s_fixture.InitializeAsync();
+    }
+
+    [ClassCleanup]
+    public static void ClassCleanupMethod()
+    {
+        if (s_fixture is not null)
+        {
+            s_fixture.Dispose();
+            s_fixture = null;
+        }
+    }
+
+    [TestMethod]
+    public void TestAStringIsValid()
+    {
+        using var doc = JsonDocument.Parse("\"a string\"");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsTrue(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
+    public void TestNullIsInvalid()
+    {
+        using var doc = JsonDocument.Parse("null");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsFalse(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    public class Fixture : IDisposable
+    {
+        private JsonSchemaBuilderDriver? _driver;
+
+        public global::System.Type GeneratedType { get; private set; } = null!;
+
+        public async Task InitializeAsync()
+        {
+            _driver = DriverFactory.CreateDraft202012Driver();
+            GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
+                "dynamicRef.json",
+                "#/tests/26/schema",
+                "JsonSchemaTestSuiteDraft202012DynamicRef",
+                "ARefToADynamicAnchorIgnoresADynamicAnchorOfTheSameNameInTheDynamicScope",
+                validateFormat: false,
+                optionalAsNullable: false,
+                useImplicitOperatorString: false);
+        }
+
+        public void Dispose()
+        {
+            _driver?.Dispose();
+        }
+    }
+}
+
+[TestCategory("Draft202012")]
+[TestClass]
 public class SuiteADynamicRefWithoutAnchorInFragmentBehavesIdenticalToRef
 {
     private static Fixture? s_fixture;
@@ -998,7 +1063,7 @@ public class SuiteADynamicRefWithoutAnchorInFragmentBehavesIdenticalToRef
             _driver = DriverFactory.CreateDraft202012Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "dynamicRef.json",
-                "#/tests/26/schema",
+                "#/tests/27/schema",
                 "JsonSchemaTestSuiteDraft202012DynamicRef",
                 "ADynamicRefWithoutAnchorInFragmentBehavesIdenticalToRef",
                 validateFormat: false,
@@ -1055,7 +1120,7 @@ public class SuiteADynamicRefWithoutAMatchingDynamicAnchorInTheSameSchemaResourc
             _driver = DriverFactory.CreateDraft202012Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "dynamicRef.json",
-                "#/tests/27/schema",
+                "#/tests/28/schema",
                 "JsonSchemaTestSuiteDraft202012DynamicRef",
                 "ADynamicRefWithoutAMatchingDynamicAnchorInTheSameSchemaResourceBehavesLikeANormalRefToAnchor",
                 validateFormat: false,
@@ -1112,7 +1177,7 @@ public class SuiteADynamicRefWithANonMatchingDynamicAnchorInTheSameSchemaResourc
             _driver = DriverFactory.CreateDraft202012Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "dynamicRef.json",
-                "#/tests/28/schema",
+                "#/tests/29/schema",
                 "JsonSchemaTestSuiteDraft202012DynamicRef",
                 "ADynamicRefWithANonMatchingDynamicAnchorInTheSameSchemaResourceBehavesLikeANormalRefToAnchor",
                 validateFormat: false,
@@ -1177,7 +1242,7 @@ public class SuiteADynamicRefThatInitiallyResolvesToASchemaWithAMatchingDynamicA
             _driver = DriverFactory.CreateDraft202012Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "dynamicRef.json",
-                "#/tests/29/schema",
+                "#/tests/30/schema",
                 "JsonSchemaTestSuiteDraft202012DynamicRef",
                 "ADynamicRefThatInitiallyResolvesToASchemaWithAMatchingDynamicAnchorResolvesToTheFirstDynamicAnchorInTheDynamicScope",
                 validateFormat: false,
@@ -1234,7 +1299,7 @@ public class SuiteADynamicRefThatInitiallyResolvesToASchemaWithoutAMatchingDynam
             _driver = DriverFactory.CreateDraft202012Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "dynamicRef.json",
-                "#/tests/30/schema",
+                "#/tests/31/schema",
                 "JsonSchemaTestSuiteDraft202012DynamicRef",
                 "ADynamicRefThatInitiallyResolvesToASchemaWithoutAMatchingDynamicAnchorBehavesLikeANormalRefToAnchor",
                 validateFormat: false,
@@ -1315,7 +1380,7 @@ public class SuiteMultipleDynamicPathsToTheDynamicRefKeyword2020
             _driver = DriverFactory.CreateDraft202012Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "dynamicRef.json",
-                "#/tests/31/schema",
+                "#/tests/32/schema",
                 "JsonSchemaTestSuiteDraft202012DynamicRef",
                 "MultipleDynamicPathsToTheDynamicRefKeyword2020",
                 validateFormat: false,
@@ -1380,9 +1445,74 @@ public class SuiteDynamicRefPointsToABooleanSchema
             _driver = DriverFactory.CreateDraft202012Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "dynamicRef.json",
-                "#/tests/32/schema",
+                "#/tests/33/schema",
                 "JsonSchemaTestSuiteDraft202012DynamicRef",
                 "DynamicRefPointsToABooleanSchema",
+                validateFormat: false,
+                optionalAsNullable: false,
+                useImplicitOperatorString: false);
+        }
+
+        public void Dispose()
+        {
+            _driver?.Dispose();
+        }
+    }
+}
+
+[TestCategory("Draft202012")]
+[TestClass]
+public class SuiteDynamicRefAlongsideRef2020
+{
+    private static Fixture? s_fixture;
+
+    [ClassInitialize]
+    public static async Task ClassInit(TestContext _)
+    {
+        s_fixture = new Fixture();
+        await s_fixture.InitializeAsync();
+    }
+
+    [ClassCleanup]
+    public static void ClassCleanupMethod()
+    {
+        if (s_fixture is not null)
+        {
+            s_fixture.Dispose();
+            s_fixture = null;
+        }
+    }
+
+    [TestMethod]
+    public void TestAValueValidAgainstBothIsValid()
+    {
+        using var doc = JsonDocument.Parse("6");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsTrue(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
+    public void TestAValueValidOnlyAgainstRefIsInvalid()
+    {
+        using var doc = JsonDocument.Parse("1");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsFalse(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    public class Fixture : IDisposable
+    {
+        private JsonSchemaBuilderDriver? _driver;
+
+        public global::System.Type GeneratedType { get; private set; } = null!;
+
+        public async Task InitializeAsync()
+        {
+            _driver = DriverFactory.CreateDraft202012Driver();
+            GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
+                "dynamicRef.json",
+                "#/tests/35/schema",
+                "JsonSchemaTestSuiteDraft202012DynamicRef",
+                "DynamicRefAlongsideRef2020",
                 validateFormat: false,
                 optionalAsNullable: false,
                 useImplicitOperatorString: false);

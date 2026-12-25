@@ -423,3 +423,54 @@ public class SuitePropertiesWhoseNamesAreJavascriptObjectPropertyNames
         }
     }
 }
+
+[TestCategory("Draft6")]
+[TestClass]
+public class SuitePropertiesWithAnEmptyStringPropertyName
+{
+    private static Fixture? s_fixture;
+
+    [ClassInitialize]
+    public static async Task ClassInit(TestContext _)
+    {
+        s_fixture = new Fixture();
+        await s_fixture.InitializeAsync();
+    }
+
+    [ClassCleanup]
+    public static void ClassCleanupMethod()
+    {
+        s_fixture = null;
+    }
+
+    [TestMethod]
+    public void TestEmptyNameWithAValidValue()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("{ \"\": 1 }");
+        Assert.IsTrue(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void TestEmptyNameWithAnInvalidValue()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("{ \"\": \"foo\" }");
+        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    public class Fixture
+    {
+        public CompiledEvaluator Evaluator { get; private set; }
+
+        public async Task InitializeAsync()
+        {
+            this.Evaluator = await TestEvaluatorHelper.GenerateEvaluatorForVirtualFileAsync(
+                "tests/draft6/properties.json",
+                "{\n                \"properties\": {\n                    \"\": { \"type\": \"integer\" }\n                }\n            }",
+                "StandaloneEvaluatorTestSuite.Draft6.Properties",
+                "../../../../../JSON-Schema-Test-Suite/validation/tests",
+                "http://json-schema.org/draft-06/schema#",
+                validateFormat: false,
+                Assembly.GetExecutingAssembly());
+        }
+    }
+}

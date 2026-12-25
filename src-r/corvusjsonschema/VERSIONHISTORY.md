@@ -2,6 +2,13 @@
 
 The version history of the `corvusjsonschema` R package. It is versioned independently of the Corvus NuGet packages and of the [corvus-json-schema](../../src-rs/corvus-json-schema/VERSIONHISTORY.md) Rust crate it is built on.
 
+## V0.1.5
+
+V0.1.5 is for installing from source on Windows. The R interface and the evaluator are unchanged.
+
+- **It installs with Rust 1.100.** From that release, Rust's standard library needs the Windows `synchronization` library from whoever links a static library of it. The package's `Makevars.win` did not name it, so the installation stopped at the link with undefined references to `WaitOnAddress`, `WakeByAddressSingle` and `WakeByAddressAll`. Versions 0.1.0 to 0.1.4 are affected.
+- **It refuses Rust 1.101 or later with a linker older than GNU Binutils 2.44, and says why.** Rust 1.101 uses native thread-local storage on the `x86_64-pc-windows-gnu` target, and names Binutils 2.44 as the oldest it supports there. An older linker writes a base relocation for every access to a thread-local, so the library crashes at the first one once Windows has loaded it anywhere but at its preferred address. Rtools 45 and earlier have an older linker (2.43.1 in Rtools 45). The package's `configure.win` checks the pair and stops with the remedy, which is to build with Rust 1.100 (`rustup toolchain install 1.100 --target x86_64-pc-windows-gnu`, then `RUSTUP_TOOLCHAIN=1.100`). It builds as before once Rtools has Binutils 2.44.
+
 ## V0.1.4
 
 V0.1.4 takes version 0.2.2 of the corvus-json-schema crate, which accepts a leap second in a `date-time` only on the 27 days that the IERS has ended with one, from 1972-06-30 to 2016-12-31 (23:59:60 UTC, in whatever offset the value is written). It accepted 23:59:60 UTC on any day. The R interface is unchanged, and the test suite runs the JSON-Schema-Test-Suite's leap-second cases, which it skipped.

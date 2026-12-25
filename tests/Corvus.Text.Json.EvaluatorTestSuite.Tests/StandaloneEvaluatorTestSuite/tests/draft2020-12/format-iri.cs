@@ -289,6 +289,13 @@ public class SuiteValidationOfIrIs
     }
 
     [TestMethod]
+    public void TestAPrivateUseCharacterUF0000InAFragmentIsInvalid()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("\"http://ƒøø.ßår/#q=󰀀\"");
+        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
     public void TestNonAsciiCharacterInSchemeIsInvalid()
     {
         using var doc = ParsedJsonDocument<JsonElement>.Parse("\"htτp://example.com\"");
@@ -328,6 +335,34 @@ public class SuiteValidationOfIrIs
     {
         using var doc = ParsedJsonDocument<JsonElement>.Parse("\"http://ƒøø.ßår/[::1]\"");
         Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void TestAValidIriWithAPort()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("\"http://ƒøø.ßår:8080/\"");
+        Assert.IsTrue(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void TestAnEmptyPortIsValid()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("\"http://example.com:/\"");
+        Assert.IsTrue(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void TestAValidIriWithAnIPv6LiteralAndPort()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("\"http://[::1]:8080/\"");
+        Assert.IsTrue(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void TestAnAtSignInARootlessPathIsValid()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("\"mailto:user@example.com\"");
+        Assert.IsTrue(s_fixture!.Evaluator.Evaluate(doc.RootElement));
     }
 
     public class Fixture

@@ -252,20 +252,6 @@ public class SuiteValidationOfEMailAddresses
     }
 
     [TestMethod]
-    public void TestAnInvalidDomain()
-    {
-        var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("\"joe.bloggs@invalid=domain.com\"");
-        Assert.IsFalse(dynamicInstance.EvaluateSchema());
-    }
-
-    [TestMethod]
-    public void TestAnInvalidIPv4AddressLiteral()
-    {
-        var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("\"joe.bloggs@[127.0.0.300]\"");
-        Assert.IsFalse(dynamicInstance.EvaluateSchema());
-    }
-
-    [TestMethod]
     public void TestTwoEmailAddressesIsNotValid()
     {
         var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("\"user1@oceania.org, user2@oceania.org\"");
@@ -378,20 +364,6 @@ public class SuiteValidationOfEMailAddresses
     }
 
     [TestMethod]
-    public void TestATrailingSpaceIsNotValid()
-    {
-        var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("\"a@iana.org \"");
-        Assert.IsFalse(dynamicInstance.EvaluateSchema());
-    }
-
-    [TestMethod]
-    public void TestALeadingSpaceIsNotValid()
-    {
-        var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("\" a@iana.org\"");
-        Assert.IsFalse(dynamicInstance.EvaluateSchema());
-    }
-
-    [TestMethod]
     public void TestATabInTheLocalPartIsNotValid()
     {
         var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("\"a\\tb@iana.org\"");
@@ -483,20 +455,6 @@ public class SuiteValidationOfEMailAddresses
     }
 
     [TestMethod]
-    public void TestADomainLabelStartingWithAHyphenIsNotValid()
-    {
-        var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("\"test@-iana.org\"");
-        Assert.IsFalse(dynamicInstance.EvaluateSchema());
-    }
-
-    [TestMethod]
-    public void TestADomainLabelEndingWithAHyphenIsNotValid()
-    {
-        var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("\"test@iana-.com\"");
-        Assert.IsFalse(dynamicInstance.EvaluateSchema());
-    }
-
-    [TestMethod]
     public void TestADomainStartingWithADotIsNotValid()
     {
         var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("\"test@.iana.org\"");
@@ -532,34 +490,6 @@ public class SuiteValidationOfEMailAddresses
     }
 
     [TestMethod]
-    public void TestEmptyBracketsAfterTheAreNotValid()
-    {
-        var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("\"a@[]\"");
-        Assert.IsFalse(dynamicInstance.EvaluateSchema());
-    }
-
-    [TestMethod]
-    public void TestAnIPv4AddressLiteralWithThreeOctetsIsNotValid()
-    {
-        var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("\"a@[1.2.3]\"");
-        Assert.IsFalse(dynamicInstance.EvaluateSchema());
-    }
-
-    [TestMethod]
-    public void TestAnIPv4AddressLiteralWithFiveOctetsIsNotValid()
-    {
-        var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("\"a@[1.2.3.4.5]\"");
-        Assert.IsFalse(dynamicInstance.EvaluateSchema());
-    }
-
-    [TestMethod]
-    public void TestBracketedContentThatIsNotAnAddressIsNotValid()
-    {
-        var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("\"test@[RFC-5322-domain-literal]\"");
-        Assert.IsFalse(dynamicInstance.EvaluateSchema());
-    }
-
-    [TestMethod]
     public void TestADomainLabelBeforeTheOpeningBracketIsNotValid()
     {
         var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("\"test@a[255.255.255.255]\"");
@@ -591,20 +521,6 @@ public class SuiteValidationOfEMailAddresses
     public void TestAColonInAnUnquotedLocalPartIsNotValid()
     {
         var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("\"a:b@iana.org\"");
-        Assert.IsFalse(dynamicInstance.EvaluateSchema());
-    }
-
-    [TestMethod]
-    public void TestAParenthesisInAnUnquotedLocalPartIsNotValid()
-    {
-        var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("\"test(comment)@iana.org\"");
-        Assert.IsFalse(dynamicInstance.EvaluateSchema());
-    }
-
-    [TestMethod]
-    public void TestAParenthesisInTheDomainIsNotValid()
-    {
-        var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("\"a@b(c).org\"");
         Assert.IsFalse(dynamicInstance.EvaluateSchema());
     }
 

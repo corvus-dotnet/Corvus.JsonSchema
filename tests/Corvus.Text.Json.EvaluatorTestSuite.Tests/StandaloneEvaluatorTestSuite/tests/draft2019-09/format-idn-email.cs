@@ -233,6 +233,118 @@ public class SuiteValidationOfAnInternationalizedEMailAddresses
     }
 
     [TestMethod]
+    public void TestADotBeforeTheLocalPartIsNotValid()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("\".δοκιμή@example.com\"");
+        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void TestADotAfterTheLocalPartIsNotValid()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("\"δοκιμή.@example.com\"");
+        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void TestTwoSubsequentDotsInsideTheLocalPartAreNotValid()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("\"δοκ..ιμή@example.com\"");
+        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void TestTwoNonAsciiAtomsSeparatedByADotAreValid()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("\"δοκ.ιμή@example.com\"");
+        Assert.IsTrue(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void TestAnUnquotedSpaceInTheLocalPartIsNotValid()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("\"δοκ ιμή@example.com\"");
+        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void TestAQuotedNonAsciiLocalPartWithASpaceIsValid()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("\"\\\"δοκ ιμή\\\"@example.com\"");
+        Assert.IsTrue(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void TestAQuotedNonAsciiLocalPartWithAnIsValid()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("\"\\\"δοκ@ιμή\\\"@example.com\"");
+        Assert.IsTrue(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void TestTwoUnquotedSignsAreNotValid()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("\"δοκιμή@δοκιμή@example.com\"");
+        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void TestACommaInAnUnquotedLocalPartIsNotValid()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("\"δοκ,ιμή@example.com\"");
+        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void TestACommentInTheLocalPartIsNotValid()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("\"δοκιμή(σχόλιο)@example.com\"");
+        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void TestAnUnclosedDoubleQuoteInTheLocalPartIsNotValid()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("\"\\\"δοκιμή@example.com\"");
+        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void TestTextAfterTheClosingDoubleQuoteIsNotValid()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("\"\\\"δοκ\\\"ιμή@example.com\"");
+        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void TestAnUnescapedDoubleQuoteInAnUnquotedLocalPartIsNotValid()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("\"δοκ\\\"ιμή@example.com\"");
+        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void TestATabInTheLocalPartIsNotValid()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("\"δοκ\\tιμή@example.com\"");
+        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void TestLocalPartIsRequired()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("\"@example.com\"");
+        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void TestAnEmptyStringIsNotValid()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("\"\"");
+        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
     public void TestADomainLabelStartingWithAHyphenIsNotValid()
     {
         using var doc = ParsedJsonDocument<JsonElement>.Parse("\"δοκιμή@-example.com\"");
@@ -268,9 +380,44 @@ public class SuiteValidationOfAnInternationalizedEMailAddresses
     }
 
     [TestMethod]
+    public void TestASingleLabelNonAsciiDomainIsValid()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("\"δοκιμή@테스트\"");
+        Assert.IsTrue(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void TestASpaceInTheDomainIsNotValid()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("\"δοκιμή@exa mple.com\"");
+        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void TestADomainLabelStartingWithACombiningMarkIsNotValid()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("\"δοκιμή@\\u0300례.테스트\"");
+        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
     public void TestDomainIsRequired()
     {
         using var doc = ParsedJsonDocument<JsonElement>.Parse("\"δοκιμή@\"");
+        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void TestATrailingLineFeedIsNotValid()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("\"δοκιμή@example.com\\n\"");
+        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void TestATrailingCarriageReturnIsNotValid()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("\"δοκιμή@example.com\\r\"");
         Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
     }
 

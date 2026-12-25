@@ -218,6 +218,14 @@ public class SuiteValidationOfIRIReferences
     }
 
     [TestMethod]
+    public void TestAPrivateUseCharacterUF0000InAFragmentIsInvalid()
+    {
+        using var doc = JsonDocument.Parse("\"#q=󰀀\"");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsFalse(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
     public void TestATrailingNewlineAfterAValidIRIReferenceIsInvalid()
     {
         using var doc = JsonDocument.Parse("\"/âππ\\n\"");

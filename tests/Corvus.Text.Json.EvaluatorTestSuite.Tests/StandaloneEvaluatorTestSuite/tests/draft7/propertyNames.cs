@@ -381,3 +381,47 @@ public class SuitePropertyNamesWithEnum
         }
     }
 }
+
+[TestCategory("Draft7")]
+[TestClass]
+public class SuitePropertyNamesWithAnEmptyStringPropertyName
+{
+    private static Fixture? s_fixture;
+
+    [ClassInitialize]
+    public static async Task ClassInit(TestContext _)
+    {
+        s_fixture = new Fixture();
+        await s_fixture.InitializeAsync();
+    }
+
+    [ClassCleanup]
+    public static void ClassCleanupMethod()
+    {
+        s_fixture = null;
+    }
+
+    [TestMethod]
+    public void TestEmptyNameIsInvalid()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("{ \"\": 1 }");
+        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    public class Fixture
+    {
+        public CompiledEvaluator Evaluator { get; private set; }
+
+        public async Task InitializeAsync()
+        {
+            this.Evaluator = await TestEvaluatorHelper.GenerateEvaluatorForVirtualFileAsync(
+                "tests/draft7/propertyNames.json",
+                "{\n                \"propertyNames\": { \"minLength\": 1 }\n            }",
+                "StandaloneEvaluatorTestSuite.Draft7.PropertyNames",
+                "../../../../../JSON-Schema-Test-Suite/validation/tests",
+                "http://json-schema.org/draft-07/schema#",
+                validateFormat: false,
+                Assembly.GetExecutingAssembly());
+        }
+    }
+}

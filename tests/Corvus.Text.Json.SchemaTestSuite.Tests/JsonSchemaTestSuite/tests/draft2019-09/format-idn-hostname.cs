@@ -560,6 +560,13 @@ public class SuiteValidationOfInternationalizedHostNames
     }
 
     [TestMethod]
+    public void TestAValidALabelWithAMixedCaseAcePrefix()
+    {
+        var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("\"Xn--bcher-kva.example\"");
+        Assert.IsTrue(dynamicInstance.EvaluateSchema());
+    }
+
+    [TestMethod]
     public void TestTheTwoArabicIndicDigitBlocksMayAppearInDifferentLabels()
     {
         var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("\"\\u0628\\u0660.\\u0628\\u06f0\"");

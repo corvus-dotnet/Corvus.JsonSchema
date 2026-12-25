@@ -35,7 +35,7 @@ public class SuiteECMA262RegexDoesNotMatchTrailingNewline
     [TestMethod]
     public void TestMatchesInPythonButNotInECMA262()
     {
-        using var doc = JsonDocument.Parse("\"abc\\\\n\"");
+        using var doc = JsonDocument.Parse("\"abc\\n\"");
         IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
         Assert.IsFalse(instance.Validate(ValidationContext.ValidContext).IsValid);
     }
@@ -62,6 +62,95 @@ public class SuiteECMA262RegexDoesNotMatchTrailingNewline
                 "#/tests/0/schema",
                 "JsonSchemaTestSuiteDraft202012OptionalEcmascriptRegex",
                 "ECMA262RegexDoesNotMatchTrailingNewline",
+                validateFormat: false,
+                optionalAsNullable: false,
+                useImplicitOperatorString: false);
+        }
+
+        public void Dispose()
+        {
+            _driver?.Dispose();
+        }
+    }
+}
+
+[TestCategory("Draft202012")]
+[TestClass]
+public class SuiteECMA262RegexDoesNotMatchLineTerminators
+{
+    private static Fixture? s_fixture;
+
+    [ClassInitialize]
+    public static async Task ClassInit(TestContext _)
+    {
+        s_fixture = new Fixture();
+        await s_fixture.InitializeAsync();
+    }
+
+    [ClassCleanup]
+    public static void ClassCleanupMethod()
+    {
+        if (s_fixture is not null)
+        {
+            s_fixture.Dispose();
+            s_fixture = null;
+        }
+    }
+
+    [TestMethod]
+    public void TestAnyOtherCharacterMatches()
+    {
+        using var doc = JsonDocument.Parse("\"a\"");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsTrue(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
+    public void TestLineFeedDoesNotMatch()
+    {
+        using var doc = JsonDocument.Parse("\"\\n\"");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsFalse(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
+    public void TestCarriageReturnDoesNotMatch()
+    {
+        using var doc = JsonDocument.Parse("\"\\r\"");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsFalse(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
+    public void TestLineSeparatorDoesNotMatch()
+    {
+        using var doc = JsonDocument.Parse("\"\\u2028\"");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsFalse(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
+    public void TestParagraphSeparatorDoesNotMatch()
+    {
+        using var doc = JsonDocument.Parse("\"\\u2029\"");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsFalse(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    public class Fixture : IDisposable
+    {
+        private JsonSchemaBuilderDriver? _driver;
+
+        public global::System.Type GeneratedType { get; private set; } = null!;
+
+        public async Task InitializeAsync()
+        {
+            _driver = DriverFactory.CreateDraft202012Driver();
+            GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
+                "optional/ecmascript-regex.json",
+                "#/tests/1/schema",
+                "JsonSchemaTestSuiteDraft202012OptionalEcmascriptRegex",
+                "ECMA262RegexDoesNotMatchLineTerminators",
                 validateFormat: false,
                 optionalAsNullable: false,
                 useImplicitOperatorString: false);
@@ -124,7 +213,7 @@ public class SuiteECMA262RegexConvertsTToHorizontalTab
             _driver = DriverFactory.CreateDraft202012Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "optional/ecmascript-regex.json",
-                "#/tests/1/schema",
+                "#/tests/2/schema",
                 "JsonSchemaTestSuiteDraft202012OptionalEcmascriptRegex",
                 "ECMA262RegexConvertsTToHorizontalTab",
                 validateFormat: false,
@@ -189,7 +278,7 @@ public class SuiteECMA262RegexEscapesControlCodesWithCAndUpperLetter
             _driver = DriverFactory.CreateDraft202012Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "optional/ecmascript-regex.json",
-                "#/tests/2/schema",
+                "#/tests/3/schema",
                 "JsonSchemaTestSuiteDraft202012OptionalEcmascriptRegex",
                 "ECMA262RegexEscapesControlCodesWithCAndUpperLetter",
                 validateFormat: false,
@@ -254,7 +343,7 @@ public class SuiteECMA262RegexEscapesControlCodesWithCAndLowerLetter
             _driver = DriverFactory.CreateDraft202012Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "optional/ecmascript-regex.json",
-                "#/tests/3/schema",
+                "#/tests/4/schema",
                 "JsonSchemaTestSuiteDraft202012OptionalEcmascriptRegex",
                 "ECMA262RegexEscapesControlCodesWithCAndLowerLetter",
                 validateFormat: false,
@@ -327,7 +416,7 @@ public class SuiteECMA262DMatchesAsciiDigitsOnly
             _driver = DriverFactory.CreateDraft202012Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "optional/ecmascript-regex.json",
-                "#/tests/4/schema",
+                "#/tests/5/schema",
                 "JsonSchemaTestSuiteDraft202012OptionalEcmascriptRegex",
                 "ECMA262DMatchesAsciiDigitsOnly",
                 validateFormat: false,
@@ -400,7 +489,7 @@ public class SuiteECMA262DMatchesEverythingButAsciiDigits
             _driver = DriverFactory.CreateDraft202012Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "optional/ecmascript-regex.json",
-                "#/tests/5/schema",
+                "#/tests/6/schema",
                 "JsonSchemaTestSuiteDraft202012OptionalEcmascriptRegex",
                 "ECMA262DMatchesEverythingButAsciiDigits",
                 validateFormat: false,
@@ -465,7 +554,7 @@ public class SuiteECMA262WMatchesAsciiLettersOnly
             _driver = DriverFactory.CreateDraft202012Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "optional/ecmascript-regex.json",
-                "#/tests/6/schema",
+                "#/tests/7/schema",
                 "JsonSchemaTestSuiteDraft202012OptionalEcmascriptRegex",
                 "ECMA262WMatchesAsciiLettersOnly",
                 validateFormat: false,
@@ -530,7 +619,7 @@ public class SuiteECMA262WMatchesEverythingButAsciiLetters
             _driver = DriverFactory.CreateDraft202012Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "optional/ecmascript-regex.json",
-                "#/tests/7/schema",
+                "#/tests/8/schema",
                 "JsonSchemaTestSuiteDraft202012OptionalEcmascriptRegex",
                 "ECMA262WMatchesEverythingButAsciiLetters",
                 validateFormat: false,
@@ -667,7 +756,7 @@ public class SuiteECMA262SMatchesWhitespace
             _driver = DriverFactory.CreateDraft202012Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "optional/ecmascript-regex.json",
-                "#/tests/8/schema",
+                "#/tests/9/schema",
                 "JsonSchemaTestSuiteDraft202012OptionalEcmascriptRegex",
                 "ECMA262SMatchesWhitespace",
                 validateFormat: false,
@@ -804,7 +893,7 @@ public class SuiteECMA262SMatchesEverythingButWhitespace
             _driver = DriverFactory.CreateDraft202012Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "optional/ecmascript-regex.json",
-                "#/tests/9/schema",
+                "#/tests/10/schema",
                 "JsonSchemaTestSuiteDraft202012OptionalEcmascriptRegex",
                 "ECMA262SMatchesEverythingButWhitespace",
                 validateFormat: false,
@@ -885,7 +974,7 @@ public class SuitePatternsAlwaysUseUnicodeSemanticsWithPattern
             _driver = DriverFactory.CreateDraft202012Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "optional/ecmascript-regex.json",
-                "#/tests/10/schema",
+                "#/tests/11/schema",
                 "JsonSchemaTestSuiteDraft202012OptionalEcmascriptRegex",
                 "PatternsAlwaysUseUnicodeSemanticsWithPattern",
                 validateFormat: false,
@@ -966,7 +1055,7 @@ public class SuiteWInPatternsMatchesAZaZ09NotUnicodeLetters
             _driver = DriverFactory.CreateDraft202012Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "optional/ecmascript-regex.json",
-                "#/tests/11/schema",
+                "#/tests/12/schema",
                 "JsonSchemaTestSuiteDraft202012OptionalEcmascriptRegex",
                 "WInPatternsMatchesAZaZ09NotUnicodeLetters",
                 validateFormat: false,
@@ -1039,7 +1128,7 @@ public class SuitePatternWithASCIIRanges
             _driver = DriverFactory.CreateDraft202012Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "optional/ecmascript-regex.json",
-                "#/tests/12/schema",
+                "#/tests/13/schema",
                 "JsonSchemaTestSuiteDraft202012OptionalEcmascriptRegex",
                 "PatternWithASCIIRanges",
                 validateFormat: false,
@@ -1112,7 +1201,7 @@ public class SuiteDInPatternMatches09NotUnicodeDigits
             _driver = DriverFactory.CreateDraft202012Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "optional/ecmascript-regex.json",
-                "#/tests/13/schema",
+                "#/tests/14/schema",
                 "JsonSchemaTestSuiteDraft202012OptionalEcmascriptRegex",
                 "DInPatternMatches09NotUnicodeDigits",
                 validateFormat: false,
@@ -1185,7 +1274,7 @@ public class SuitePatternWithNonASCIIDigits
             _driver = DriverFactory.CreateDraft202012Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "optional/ecmascript-regex.json",
-                "#/tests/14/schema",
+                "#/tests/15/schema",
                 "JsonSchemaTestSuiteDraft202012OptionalEcmascriptRegex",
                 "PatternWithNonASCIIDigits",
                 validateFormat: false,
@@ -1266,7 +1355,7 @@ public class SuitePatternsAlwaysUseUnicodeSemanticsWithPatternProperties
             _driver = DriverFactory.CreateDraft202012Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "optional/ecmascript-regex.json",
-                "#/tests/15/schema",
+                "#/tests/16/schema",
                 "JsonSchemaTestSuiteDraft202012OptionalEcmascriptRegex",
                 "PatternsAlwaysUseUnicodeSemanticsWithPatternProperties",
                 validateFormat: false,
@@ -1347,7 +1436,7 @@ public class SuiteWInPatternPropertiesMatchesAZaZ09NotUnicodeLetters
             _driver = DriverFactory.CreateDraft202012Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "optional/ecmascript-regex.json",
-                "#/tests/16/schema",
+                "#/tests/17/schema",
                 "JsonSchemaTestSuiteDraft202012OptionalEcmascriptRegex",
                 "WInPatternPropertiesMatchesAZaZ09NotUnicodeLetters",
                 validateFormat: false,
@@ -1420,7 +1509,7 @@ public class SuitePatternPropertiesWithASCIIRanges
             _driver = DriverFactory.CreateDraft202012Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "optional/ecmascript-regex.json",
-                "#/tests/17/schema",
+                "#/tests/18/schema",
                 "JsonSchemaTestSuiteDraft202012OptionalEcmascriptRegex",
                 "PatternPropertiesWithASCIIRanges",
                 validateFormat: false,
@@ -1493,7 +1582,7 @@ public class SuiteDInPatternPropertiesMatches09NotUnicodeDigits
             _driver = DriverFactory.CreateDraft202012Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "optional/ecmascript-regex.json",
-                "#/tests/18/schema",
+                "#/tests/19/schema",
                 "JsonSchemaTestSuiteDraft202012OptionalEcmascriptRegex",
                 "DInPatternPropertiesMatches09NotUnicodeDigits",
                 validateFormat: false,
@@ -1566,7 +1655,7 @@ public class SuitePatternPropertiesWithNonASCIIDigits
             _driver = DriverFactory.CreateDraft202012Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "optional/ecmascript-regex.json",
-                "#/tests/19/schema",
+                "#/tests/20/schema",
                 "JsonSchemaTestSuiteDraft202012OptionalEcmascriptRegex",
                 "PatternPropertiesWithNonASCIIDigits",
                 validateFormat: false,

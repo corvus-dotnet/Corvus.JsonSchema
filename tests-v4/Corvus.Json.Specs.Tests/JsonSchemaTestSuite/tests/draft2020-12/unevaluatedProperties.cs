@@ -1180,6 +1180,79 @@ public class SuiteUnevaluatedPropertiesWithIfThenElseElseNotDefined
 
 [TestCategory("Draft202012")]
 [TestClass]
+public class SuiteUnevaluatedPropertiesWithRefAndIfThenThenNotTaken
+{
+    private static Fixture? s_fixture;
+
+    [ClassInitialize]
+    public static async Task ClassInit(TestContext _)
+    {
+        s_fixture = new Fixture();
+        await s_fixture.InitializeAsync();
+    }
+
+    [ClassCleanup]
+    public static void ClassCleanupMethod()
+    {
+        if (s_fixture is not null)
+        {
+            s_fixture.Dispose();
+            s_fixture = null;
+        }
+    }
+
+    [TestMethod]
+    public void TestWhenIfIsTrueSizeIsEvaluatedByRefAndThen()
+    {
+        using var doc = JsonDocument.Parse("{ \"kind\": \"a\", \"size\": 1 }");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsTrue(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
+    public void TestWhenIfIsFalseSizeIsStillEvaluatedByRef()
+    {
+        using var doc = JsonDocument.Parse("{ \"kind\": \"b\", \"size\": 1 }");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsTrue(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
+    public void TestWhenIfIsFalseAndHasUnevaluatedProperties()
+    {
+        using var doc = JsonDocument.Parse("{ \"kind\": \"b\", \"size\": 1, \"extra\": true }");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsFalse(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    public class Fixture : IDisposable
+    {
+        private JsonSchemaBuilderDriver? _driver;
+
+        public global::System.Type GeneratedType { get; private set; } = null!;
+
+        public async Task InitializeAsync()
+        {
+            _driver = DriverFactory.CreateDraft202012Driver();
+            GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
+                "unevaluatedProperties.json",
+                "#/tests/17/schema",
+                "JsonSchemaTestSuiteDraft202012UnevaluatedProperties",
+                "UnevaluatedPropertiesWithRefAndIfThenThenNotTaken",
+                validateFormat: false,
+                optionalAsNullable: false,
+                useImplicitOperatorString: false);
+        }
+
+        public void Dispose()
+        {
+            _driver?.Dispose();
+        }
+    }
+}
+
+[TestCategory("Draft202012")]
+[TestClass]
 public class SuiteUnevaluatedPropertiesWithDependentSchemas
 {
     private static Fixture? s_fixture;
@@ -1228,7 +1301,7 @@ public class SuiteUnevaluatedPropertiesWithDependentSchemas
             _driver = DriverFactory.CreateDraft202012Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "unevaluatedProperties.json",
-                "#/tests/17/schema",
+                "#/tests/18/schema",
                 "JsonSchemaTestSuiteDraft202012UnevaluatedProperties",
                 "UnevaluatedPropertiesWithDependentSchemas",
                 validateFormat: false,
@@ -1293,7 +1366,7 @@ public class SuiteUnevaluatedPropertiesWithBooleanSchemas
             _driver = DriverFactory.CreateDraft202012Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "unevaluatedProperties.json",
-                "#/tests/18/schema",
+                "#/tests/19/schema",
                 "JsonSchemaTestSuiteDraft202012UnevaluatedProperties",
                 "UnevaluatedPropertiesWithBooleanSchemas",
                 validateFormat: false,
@@ -1358,7 +1431,7 @@ public class SuiteUnevaluatedPropertiesWithRef
             _driver = DriverFactory.CreateDraft202012Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "unevaluatedProperties.json",
-                "#/tests/19/schema",
+                "#/tests/20/schema",
                 "JsonSchemaTestSuiteDraft202012UnevaluatedProperties",
                 "UnevaluatedPropertiesWithRef",
                 validateFormat: false,
@@ -1423,7 +1496,7 @@ public class SuiteUnevaluatedPropertiesBeforeRef
             _driver = DriverFactory.CreateDraft202012Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "unevaluatedProperties.json",
-                "#/tests/20/schema",
+                "#/tests/21/schema",
                 "JsonSchemaTestSuiteDraft202012UnevaluatedProperties",
                 "UnevaluatedPropertiesBeforeRef",
                 validateFormat: false,
@@ -1488,7 +1561,7 @@ public class SuiteUnevaluatedPropertiesWithDynamicRef2020
             _driver = DriverFactory.CreateDraft202012Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "unevaluatedProperties.json",
-                "#/tests/22/schema",
+                "#/tests/23/schema",
                 "JsonSchemaTestSuiteDraft202012UnevaluatedProperties",
                 "UnevaluatedPropertiesWithDynamicRef2020",
                 validateFormat: false,
@@ -1545,7 +1618,7 @@ public class SuiteUnevaluatedPropertiesCanTSeeInsideCousins
             _driver = DriverFactory.CreateDraft202012Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "unevaluatedProperties.json",
-                "#/tests/24/schema",
+                "#/tests/25/schema",
                 "JsonSchemaTestSuiteDraft202012UnevaluatedProperties",
                 "UnevaluatedPropertiesCanTSeeInsideCousins",
                 validateFormat: false,
@@ -1602,7 +1675,7 @@ public class SuiteUnevaluatedPropertiesCanTSeeInsideCousinsReverseOrder
             _driver = DriverFactory.CreateDraft202012Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "unevaluatedProperties.json",
-                "#/tests/25/schema",
+                "#/tests/26/schema",
                 "JsonSchemaTestSuiteDraft202012UnevaluatedProperties",
                 "UnevaluatedPropertiesCanTSeeInsideCousinsReverseOrder",
                 validateFormat: false,
@@ -1667,7 +1740,7 @@ public class SuiteNestedUnevaluatedPropertiesOuterFalseInnerTruePropertiesOutsid
             _driver = DriverFactory.CreateDraft202012Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "unevaluatedProperties.json",
-                "#/tests/26/schema",
+                "#/tests/27/schema",
                 "JsonSchemaTestSuiteDraft202012UnevaluatedProperties",
                 "NestedUnevaluatedPropertiesOuterFalseInnerTruePropertiesOutside",
                 validateFormat: false,
@@ -1732,7 +1805,7 @@ public class SuiteNestedUnevaluatedPropertiesOuterFalseInnerTruePropertiesInside
             _driver = DriverFactory.CreateDraft202012Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "unevaluatedProperties.json",
-                "#/tests/27/schema",
+                "#/tests/28/schema",
                 "JsonSchemaTestSuiteDraft202012UnevaluatedProperties",
                 "NestedUnevaluatedPropertiesOuterFalseInnerTruePropertiesInside",
                 validateFormat: false,
@@ -1797,7 +1870,7 @@ public class SuiteNestedUnevaluatedPropertiesOuterTrueInnerFalsePropertiesOutsid
             _driver = DriverFactory.CreateDraft202012Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "unevaluatedProperties.json",
-                "#/tests/28/schema",
+                "#/tests/29/schema",
                 "JsonSchemaTestSuiteDraft202012UnevaluatedProperties",
                 "NestedUnevaluatedPropertiesOuterTrueInnerFalsePropertiesOutside",
                 validateFormat: false,
@@ -1862,7 +1935,7 @@ public class SuiteNestedUnevaluatedPropertiesOuterTrueInnerFalsePropertiesInside
             _driver = DriverFactory.CreateDraft202012Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "unevaluatedProperties.json",
-                "#/tests/29/schema",
+                "#/tests/30/schema",
                 "JsonSchemaTestSuiteDraft202012UnevaluatedProperties",
                 "NestedUnevaluatedPropertiesOuterTrueInnerFalsePropertiesInside",
                 validateFormat: false,
@@ -1927,7 +2000,7 @@ public class SuiteCousinUnevaluatedPropertiesTrueAndFalseTrueWithProperties
             _driver = DriverFactory.CreateDraft202012Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "unevaluatedProperties.json",
-                "#/tests/30/schema",
+                "#/tests/31/schema",
                 "JsonSchemaTestSuiteDraft202012UnevaluatedProperties",
                 "CousinUnevaluatedPropertiesTrueAndFalseTrueWithProperties",
                 validateFormat: false,
@@ -1992,7 +2065,7 @@ public class SuiteCousinUnevaluatedPropertiesTrueAndFalseFalseWithProperties
             _driver = DriverFactory.CreateDraft202012Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "unevaluatedProperties.json",
-                "#/tests/31/schema",
+                "#/tests/32/schema",
                 "JsonSchemaTestSuiteDraft202012UnevaluatedProperties",
                 "CousinUnevaluatedPropertiesTrueAndFalseFalseWithProperties",
                 validateFormat: false,
@@ -2057,7 +2130,7 @@ public class SuitePropertyIsEvaluatedInAnUncleSchemaToUnevaluatedProperties
             _driver = DriverFactory.CreateDraft202012Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "unevaluatedProperties.json",
-                "#/tests/32/schema",
+                "#/tests/33/schema",
                 "JsonSchemaTestSuiteDraft202012UnevaluatedProperties",
                 "PropertyIsEvaluatedInAnUncleSchemaToUnevaluatedProperties",
                 validateFormat: false,
@@ -2130,7 +2203,7 @@ public class SuiteInPlaceApplicatorSiblingsAllOfHasUnevaluated
             _driver = DriverFactory.CreateDraft202012Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "unevaluatedProperties.json",
-                "#/tests/33/schema",
+                "#/tests/34/schema",
                 "JsonSchemaTestSuiteDraft202012UnevaluatedProperties",
                 "InPlaceApplicatorSiblingsAllOfHasUnevaluated",
                 validateFormat: false,
@@ -2203,7 +2276,7 @@ public class SuiteInPlaceApplicatorSiblingsAnyOfHasUnevaluated
             _driver = DriverFactory.CreateDraft202012Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "unevaluatedProperties.json",
-                "#/tests/34/schema",
+                "#/tests/35/schema",
                 "JsonSchemaTestSuiteDraft202012UnevaluatedProperties",
                 "InPlaceApplicatorSiblingsAnyOfHasUnevaluated",
                 validateFormat: false,
@@ -2308,7 +2381,7 @@ public class SuiteUnevaluatedPropertiesSingleCyclicRef
             _driver = DriverFactory.CreateDraft202012Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "unevaluatedProperties.json",
-                "#/tests/35/schema",
+                "#/tests/36/schema",
                 "JsonSchemaTestSuiteDraft202012UnevaluatedProperties",
                 "UnevaluatedPropertiesSingleCyclicRef",
                 validateFormat: false,
@@ -2421,7 +2494,7 @@ public class SuiteUnevaluatedPropertiesRefInsideAllOfOneOf
             _driver = DriverFactory.CreateDraft202012Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "unevaluatedProperties.json",
-                "#/tests/36/schema",
+                "#/tests/37/schema",
                 "JsonSchemaTestSuiteDraft202012UnevaluatedProperties",
                 "UnevaluatedPropertiesRefInsideAllOfOneOf",
                 validateFormat: false,
@@ -2638,7 +2711,7 @@ public class SuiteDynamicEvaluationInsideNestedRefs
             _driver = DriverFactory.CreateDraft202012Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "unevaluatedProperties.json",
-                "#/tests/37/schema",
+                "#/tests/38/schema",
                 "JsonSchemaTestSuiteDraft202012UnevaluatedProperties",
                 "DynamicEvaluationInsideNestedRefs",
                 validateFormat: false,
@@ -2735,7 +2808,7 @@ public class SuiteNonObjectInstancesAreValid
             _driver = DriverFactory.CreateDraft202012Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "unevaluatedProperties.json",
-                "#/tests/38/schema",
+                "#/tests/39/schema",
                 "JsonSchemaTestSuiteDraft202012UnevaluatedProperties",
                 "NonObjectInstancesAreValid",
                 validateFormat: false,
@@ -2792,7 +2865,7 @@ public class SuiteUnevaluatedPropertiesWithNullValuedInstanceProperties
             _driver = DriverFactory.CreateDraft202012Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "unevaluatedProperties.json",
-                "#/tests/39/schema",
+                "#/tests/40/schema",
                 "JsonSchemaTestSuiteDraft202012UnevaluatedProperties",
                 "UnevaluatedPropertiesWithNullValuedInstanceProperties",
                 validateFormat: false,
@@ -2857,7 +2930,7 @@ public class SuiteUnevaluatedPropertiesNotAffectedByPropertyNames
             _driver = DriverFactory.CreateDraft202012Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "unevaluatedProperties.json",
-                "#/tests/40/schema",
+                "#/tests/41/schema",
                 "JsonSchemaTestSuiteDraft202012UnevaluatedProperties",
                 "UnevaluatedPropertiesNotAffectedByPropertyNames",
                 validateFormat: false,
@@ -2922,7 +2995,7 @@ public class SuiteUnevaluatedPropertiesCanSeeAnnotationsFromIfWithoutThenAndElse
             _driver = DriverFactory.CreateDraft202012Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "unevaluatedProperties.json",
-                "#/tests/41/schema",
+                "#/tests/42/schema",
                 "JsonSchemaTestSuiteDraft202012UnevaluatedProperties",
                 "UnevaluatedPropertiesCanSeeAnnotationsFromIfWithoutThenAndElse",
                 validateFormat: false,
@@ -2995,7 +3068,7 @@ public class SuiteDependentSchemasWithUnevaluatedProperties
             _driver = DriverFactory.CreateDraft202012Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "unevaluatedProperties.json",
-                "#/tests/42/schema",
+                "#/tests/43/schema",
                 "JsonSchemaTestSuiteDraft202012UnevaluatedProperties",
                 "DependentSchemasWithUnevaluatedProperties",
                 validateFormat: false,
@@ -3052,7 +3125,7 @@ public class SuiteEvaluatedPropertiesCollectionNeedsToConsiderInstanceLocation
             _driver = DriverFactory.CreateDraft202012Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "unevaluatedProperties.json",
-                "#/tests/43/schema",
+                "#/tests/44/schema",
                 "JsonSchemaTestSuiteDraft202012UnevaluatedProperties",
                 "EvaluatedPropertiesCollectionNeedsToConsiderInstanceLocation",
                 validateFormat: false,
@@ -3117,7 +3190,7 @@ public class SuiteEvaluatedPropertiesCollectionNeedsToConsiderInstanceLocationWi
             _driver = DriverFactory.CreateDraft202012Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "unevaluatedProperties.json",
-                "#/tests/44/schema",
+                "#/tests/45/schema",
                 "JsonSchemaTestSuiteDraft202012UnevaluatedProperties",
                 "EvaluatedPropertiesCollectionNeedsToConsiderInstanceLocationWithPatternProperties",
                 validateFormat: false,
@@ -3182,9 +3255,74 @@ public class SuiteEvaluatedPropertiesCollectionNeedsToConsiderInstanceLocationWi
             _driver = DriverFactory.CreateDraft202012Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "unevaluatedProperties.json",
-                "#/tests/45/schema",
+                "#/tests/46/schema",
                 "JsonSchemaTestSuiteDraft202012UnevaluatedProperties",
                 "EvaluatedPropertiesCollectionNeedsToConsiderInstanceLocationWithAdditionalProperties",
+                validateFormat: false,
+                optionalAsNullable: false,
+                useImplicitOperatorString: false);
+        }
+
+        public void Dispose()
+        {
+            _driver?.Dispose();
+        }
+    }
+}
+
+[TestCategory("Draft202012")]
+[TestClass]
+public class SuiteUnevaluatedPropertiesAlongsideUnevaluatedItems
+{
+    private static Fixture? s_fixture;
+
+    [ClassInitialize]
+    public static async Task ClassInit(TestContext _)
+    {
+        s_fixture = new Fixture();
+        await s_fixture.InitializeAsync();
+    }
+
+    [ClassCleanup]
+    public static void ClassCleanupMethod()
+    {
+        if (s_fixture is not null)
+        {
+            s_fixture.Dispose();
+            s_fixture = null;
+        }
+    }
+
+    [TestMethod]
+    public void TestAnEmptyObjectIsValid()
+    {
+        using var doc = JsonDocument.Parse("{}");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsTrue(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
+    public void TestAnObjectWithAPropertyIsInvalid()
+    {
+        using var doc = JsonDocument.Parse("{\n                        \"foo\": 1\n                    }");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsFalse(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    public class Fixture : IDisposable
+    {
+        private JsonSchemaBuilderDriver? _driver;
+
+        public global::System.Type GeneratedType { get; private set; } = null!;
+
+        public async Task InitializeAsync()
+        {
+            _driver = DriverFactory.CreateDraft202012Driver();
+            GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
+                "unevaluatedProperties.json",
+                "#/tests/47/schema",
+                "JsonSchemaTestSuiteDraft202012UnevaluatedProperties",
+                "UnevaluatedPropertiesAlongsideUnevaluatedItems",
                 validateFormat: false,
                 optionalAsNullable: false,
                 useImplicitOperatorString: false);

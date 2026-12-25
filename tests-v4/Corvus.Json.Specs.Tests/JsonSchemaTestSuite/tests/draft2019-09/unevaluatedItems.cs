@@ -271,6 +271,63 @@ public class SuiteUnevaluatedItemsWithUniformItems
 
 [TestCategory("Draft201909")]
 [TestClass]
+public class SuiteUnevaluatedItemsWithBooleanTrueItems
+{
+    private static Fixture? s_fixture;
+
+    [ClassInitialize]
+    public static async Task ClassInit(TestContext _)
+    {
+        s_fixture = new Fixture();
+        await s_fixture.InitializeAsync();
+    }
+
+    [ClassCleanup]
+    public static void ClassCleanupMethod()
+    {
+        if (s_fixture is not null)
+        {
+            s_fixture.Dispose();
+            s_fixture = null;
+        }
+    }
+
+    [TestMethod]
+    public void TestAllItemsAreEvaluated()
+    {
+        using var doc = JsonDocument.Parse("[1, 2]");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsTrue(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    public class Fixture : IDisposable
+    {
+        private JsonSchemaBuilderDriver? _driver;
+
+        public global::System.Type GeneratedType { get; private set; } = null!;
+
+        public async Task InitializeAsync()
+        {
+            _driver = DriverFactory.CreateDraft201909Driver();
+            GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
+                "unevaluatedItems.json",
+                "#/tests/4/schema",
+                "JsonSchemaTestSuiteDraft201909UnevaluatedItems",
+                "UnevaluatedItemsWithBooleanTrueItems",
+                validateFormat: false,
+                optionalAsNullable: false,
+                useImplicitOperatorString: false);
+        }
+
+        public void Dispose()
+        {
+            _driver?.Dispose();
+        }
+    }
+}
+
+[TestCategory("Draft201909")]
+[TestClass]
 public class SuiteUnevaluatedItemsWithTuple
 {
     private static Fixture? s_fixture;
@@ -319,7 +376,7 @@ public class SuiteUnevaluatedItemsWithTuple
             _driver = DriverFactory.CreateDraft201909Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "unevaluatedItems.json",
-                "#/tests/5/schema",
+                "#/tests/6/schema",
                 "JsonSchemaTestSuiteDraft201909UnevaluatedItems",
                 "UnevaluatedItemsWithTuple",
                 validateFormat: false,
@@ -376,7 +433,7 @@ public class SuiteUnevaluatedItemsWithItemsAndAdditionalItems
             _driver = DriverFactory.CreateDraft201909Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "unevaluatedItems.json",
-                "#/tests/7/schema",
+                "#/tests/8/schema",
                 "JsonSchemaTestSuiteDraft201909UnevaluatedItems",
                 "UnevaluatedItemsWithItemsAndAdditionalItems",
                 validateFormat: false,
@@ -441,7 +498,7 @@ public class SuiteUnevaluatedItemsWithIgnoredAdditionalItems
             _driver = DriverFactory.CreateDraft201909Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "unevaluatedItems.json",
-                "#/tests/9/schema",
+                "#/tests/10/schema",
                 "JsonSchemaTestSuiteDraft201909UnevaluatedItems",
                 "UnevaluatedItemsWithIgnoredAdditionalItems",
                 validateFormat: false,
@@ -506,7 +563,7 @@ public class SuiteUnevaluatedItemsWithNestedTuple
             _driver = DriverFactory.CreateDraft201909Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "unevaluatedItems.json",
-                "#/tests/11/schema",
+                "#/tests/12/schema",
                 "JsonSchemaTestSuiteDraft201909UnevaluatedItems",
                 "UnevaluatedItemsWithNestedTuple",
                 validateFormat: false,
@@ -571,7 +628,7 @@ public class SuiteUnevaluatedItemsWithIgnoredApplicatorAdditionalItems
             _driver = DriverFactory.CreateDraft201909Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "unevaluatedItems.json",
-                "#/tests/12/schema",
+                "#/tests/13/schema",
                 "JsonSchemaTestSuiteDraft201909UnevaluatedItems",
                 "UnevaluatedItemsWithIgnoredApplicatorAdditionalItems",
                 validateFormat: false,
@@ -644,7 +701,7 @@ public class SuiteUnevaluatedItemsWithNestedItems
             _driver = DriverFactory.CreateDraft201909Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "unevaluatedItems.json",
-                "#/tests/13/schema",
+                "#/tests/14/schema",
                 "JsonSchemaTestSuiteDraft201909UnevaluatedItems",
                 "UnevaluatedItemsWithNestedItems",
                 validateFormat: false,
@@ -709,7 +766,7 @@ public class SuiteUnevaluatedItemsWithNestedItemsAndAdditionalItems
             _driver = DriverFactory.CreateDraft201909Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "unevaluatedItems.json",
-                "#/tests/15/schema",
+                "#/tests/16/schema",
                 "JsonSchemaTestSuiteDraft201909UnevaluatedItems",
                 "UnevaluatedItemsWithNestedItemsAndAdditionalItems",
                 validateFormat: false,
@@ -774,7 +831,7 @@ public class SuiteUnevaluatedItemsWithNestedUnevaluatedItems
             _driver = DriverFactory.CreateDraft201909Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "unevaluatedItems.json",
-                "#/tests/17/schema",
+                "#/tests/18/schema",
                 "JsonSchemaTestSuiteDraft201909UnevaluatedItems",
                 "UnevaluatedItemsWithNestedUnevaluatedItems",
                 validateFormat: false,
@@ -855,7 +912,7 @@ public class SuiteUnevaluatedItemsWithAnyOf
             _driver = DriverFactory.CreateDraft201909Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "unevaluatedItems.json",
-                "#/tests/19/schema",
+                "#/tests/20/schema",
                 "JsonSchemaTestSuiteDraft201909UnevaluatedItems",
                 "UnevaluatedItemsWithAnyOf",
                 validateFormat: false,
@@ -920,7 +977,7 @@ public class SuiteUnevaluatedItemsWithOneOf
             _driver = DriverFactory.CreateDraft201909Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "unevaluatedItems.json",
-                "#/tests/21/schema",
+                "#/tests/22/schema",
                 "JsonSchemaTestSuiteDraft201909UnevaluatedItems",
                 "UnevaluatedItemsWithOneOf",
                 validateFormat: false,
@@ -977,7 +1034,7 @@ public class SuiteUnevaluatedItemsWithNot
             _driver = DriverFactory.CreateDraft201909Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "unevaluatedItems.json",
-                "#/tests/23/schema",
+                "#/tests/24/schema",
                 "JsonSchemaTestSuiteDraft201909UnevaluatedItems",
                 "UnevaluatedItemsWithNot",
                 validateFormat: false,
@@ -1058,9 +1115,139 @@ public class SuiteUnevaluatedItemsWithIfThenElse
             _driver = DriverFactory.CreateDraft201909Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "unevaluatedItems.json",
-                "#/tests/25/schema",
+                "#/tests/26/schema",
                 "JsonSchemaTestSuiteDraft201909UnevaluatedItems",
                 "UnevaluatedItemsWithIfThenElse",
+                validateFormat: false,
+                optionalAsNullable: false,
+                useImplicitOperatorString: false);
+        }
+
+        public void Dispose()
+        {
+            _driver?.Dispose();
+        }
+    }
+}
+
+[TestCategory("Draft201909")]
+[TestClass]
+public class SuiteUnevaluatedItemsWithNestedUnevaluatedItemsInThen
+{
+    private static Fixture? s_fixture;
+
+    [ClassInitialize]
+    public static async Task ClassInit(TestContext _)
+    {
+        s_fixture = new Fixture();
+        await s_fixture.InitializeAsync();
+    }
+
+    [ClassCleanup]
+    public static void ClassCleanupMethod()
+    {
+        if (s_fixture is not null)
+        {
+            s_fixture.Dispose();
+            s_fixture = null;
+        }
+    }
+
+    [TestMethod]
+    public void TestWhenIfMatchesThenEvaluatesEveryItem()
+    {
+        using var doc = JsonDocument.Parse("[1, 2]");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsTrue(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
+    public void TestWhenIfDoesnTMatchTheItemsAreUnevaluated()
+    {
+        using var doc = JsonDocument.Parse("[1]");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsFalse(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    public class Fixture : IDisposable
+    {
+        private JsonSchemaBuilderDriver? _driver;
+
+        public global::System.Type GeneratedType { get; private set; } = null!;
+
+        public async Task InitializeAsync()
+        {
+            _driver = DriverFactory.CreateDraft201909Driver();
+            GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
+                "unevaluatedItems.json",
+                "#/tests/27/schema",
+                "JsonSchemaTestSuiteDraft201909UnevaluatedItems",
+                "UnevaluatedItemsWithNestedUnevaluatedItemsInThen",
+                validateFormat: false,
+                optionalAsNullable: false,
+                useImplicitOperatorString: false);
+        }
+
+        public void Dispose()
+        {
+            _driver?.Dispose();
+        }
+    }
+}
+
+[TestCategory("Draft201909")]
+[TestClass]
+public class SuiteUnevaluatedItemsWithNestedUnevaluatedItemsInElse
+{
+    private static Fixture? s_fixture;
+
+    [ClassInitialize]
+    public static async Task ClassInit(TestContext _)
+    {
+        s_fixture = new Fixture();
+        await s_fixture.InitializeAsync();
+    }
+
+    [ClassCleanup]
+    public static void ClassCleanupMethod()
+    {
+        if (s_fixture is not null)
+        {
+            s_fixture.Dispose();
+            s_fixture = null;
+        }
+    }
+
+    [TestMethod]
+    public void TestWhenIfDoesnTMatchElseEvaluatesEveryItem()
+    {
+        using var doc = JsonDocument.Parse("[1]");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsTrue(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
+    public void TestWhenIfMatchesTheItemsAreUnevaluated()
+    {
+        using var doc = JsonDocument.Parse("[1, 2]");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsFalse(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    public class Fixture : IDisposable
+    {
+        private JsonSchemaBuilderDriver? _driver;
+
+        public global::System.Type GeneratedType { get; private set; } = null!;
+
+        public async Task InitializeAsync()
+        {
+            _driver = DriverFactory.CreateDraft201909Driver();
+            GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
+                "unevaluatedItems.json",
+                "#/tests/28/schema",
+                "JsonSchemaTestSuiteDraft201909UnevaluatedItems",
+                "UnevaluatedItemsWithNestedUnevaluatedItemsInElse",
                 validateFormat: false,
                 optionalAsNullable: false,
                 useImplicitOperatorString: false);
@@ -1123,7 +1310,7 @@ public class SuiteUnevaluatedItemsWithBooleanSchemas
             _driver = DriverFactory.CreateDraft201909Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "unevaluatedItems.json",
-                "#/tests/26/schema",
+                "#/tests/29/schema",
                 "JsonSchemaTestSuiteDraft201909UnevaluatedItems",
                 "UnevaluatedItemsWithBooleanSchemas",
                 validateFormat: false,
@@ -1188,7 +1375,7 @@ public class SuiteUnevaluatedItemsWithRef
             _driver = DriverFactory.CreateDraft201909Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "unevaluatedItems.json",
-                "#/tests/28/schema",
+                "#/tests/31/schema",
                 "JsonSchemaTestSuiteDraft201909UnevaluatedItems",
                 "UnevaluatedItemsWithRef",
                 validateFormat: false,
@@ -1253,7 +1440,7 @@ public class SuiteUnevaluatedItemsBeforeRef
             _driver = DriverFactory.CreateDraft201909Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "unevaluatedItems.json",
-                "#/tests/30/schema",
+                "#/tests/33/schema",
                 "JsonSchemaTestSuiteDraft201909UnevaluatedItems",
                 "UnevaluatedItemsBeforeRef",
                 validateFormat: false,
@@ -1318,7 +1505,7 @@ public class SuiteUnevaluatedItemsWithRecursiveRef
             _driver = DriverFactory.CreateDraft201909Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "unevaluatedItems.json",
-                "#/tests/33/schema",
+                "#/tests/36/schema",
                 "JsonSchemaTestSuiteDraft201909UnevaluatedItems",
                 "UnevaluatedItemsWithRecursiveRef",
                 validateFormat: false,
@@ -1375,7 +1562,7 @@ public class SuiteUnevaluatedItemsCanTSeeInsideCousins
             _driver = DriverFactory.CreateDraft201909Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "unevaluatedItems.json",
-                "#/tests/35/schema",
+                "#/tests/38/schema",
                 "JsonSchemaTestSuiteDraft201909UnevaluatedItems",
                 "UnevaluatedItemsCanTSeeInsideCousins",
                 validateFormat: false,
@@ -1440,7 +1627,7 @@ public class SuiteItemIsEvaluatedInAnUncleSchemaToUnevaluatedItems
             _driver = DriverFactory.CreateDraft201909Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "unevaluatedItems.json",
-                "#/tests/37/schema",
+                "#/tests/40/schema",
                 "JsonSchemaTestSuiteDraft201909UnevaluatedItems",
                 "ItemIsEvaluatedInAnUncleSchemaToUnevaluatedItems",
                 validateFormat: false,
@@ -1537,7 +1724,7 @@ public class SuiteNonArrayInstancesAreValid
             _driver = DriverFactory.CreateDraft201909Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "unevaluatedItems.json",
-                "#/tests/42/schema",
+                "#/tests/45/schema",
                 "JsonSchemaTestSuiteDraft201909UnevaluatedItems",
                 "NonArrayInstancesAreValid",
                 validateFormat: false,
@@ -1594,7 +1781,7 @@ public class SuiteUnevaluatedItemsWithNullInstanceElements
             _driver = DriverFactory.CreateDraft201909Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "unevaluatedItems.json",
-                "#/tests/43/schema",
+                "#/tests/46/schema",
                 "JsonSchemaTestSuiteDraft201909UnevaluatedItems",
                 "UnevaluatedItemsWithNullInstanceElements",
                 validateFormat: false,
@@ -1659,7 +1846,7 @@ public class SuiteUnevaluatedItemsCanSeeAnnotationsFromIfWithoutThenAndElse
             _driver = DriverFactory.CreateDraft201909Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "unevaluatedItems.json",
-                "#/tests/45/schema",
+                "#/tests/48/schema",
                 "JsonSchemaTestSuiteDraft201909UnevaluatedItems",
                 "UnevaluatedItemsCanSeeAnnotationsFromIfWithoutThenAndElse",
                 validateFormat: false,
@@ -1716,9 +1903,74 @@ public class SuiteEvaluatedItemsCollectionNeedsToConsiderInstanceLocation
             _driver = DriverFactory.CreateDraft201909Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "unevaluatedItems.json",
-                "#/tests/47/schema",
+                "#/tests/50/schema",
                 "JsonSchemaTestSuiteDraft201909UnevaluatedItems",
                 "EvaluatedItemsCollectionNeedsToConsiderInstanceLocation",
+                validateFormat: false,
+                optionalAsNullable: false,
+                useImplicitOperatorString: false);
+        }
+
+        public void Dispose()
+        {
+            _driver?.Dispose();
+        }
+    }
+}
+
+[TestCategory("Draft201909")]
+[TestClass]
+public class SuiteEvaluatedItemsCollectionNeedsToConsiderInstanceLocationWithItems
+{
+    private static Fixture? s_fixture;
+
+    [ClassInitialize]
+    public static async Task ClassInit(TestContext _)
+    {
+        s_fixture = new Fixture();
+        await s_fixture.InitializeAsync();
+    }
+
+    [ClassCleanup]
+    public static void ClassCleanupMethod()
+    {
+        if (s_fixture is not null)
+        {
+            s_fixture.Dispose();
+            s_fixture = null;
+        }
+    }
+
+    [TestMethod]
+    public void TestWithOnlyTheNestedEvaluatedItem()
+    {
+        using var doc = JsonDocument.Parse("[[\"foo\", \"bar\"]]");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsTrue(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
+    public void TestWithAnUnevaluatedItemThatExistsAtAnotherLocation()
+    {
+        using var doc = JsonDocument.Parse("[[\"foo\", \"bar\"], \"bar\"]");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsFalse(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    public class Fixture : IDisposable
+    {
+        private JsonSchemaBuilderDriver? _driver;
+
+        public global::System.Type GeneratedType { get; private set; } = null!;
+
+        public async Task InitializeAsync()
+        {
+            _driver = DriverFactory.CreateDraft201909Driver();
+            GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
+                "unevaluatedItems.json",
+                "#/tests/52/schema",
+                "JsonSchemaTestSuiteDraft201909UnevaluatedItems",
+                "EvaluatedItemsCollectionNeedsToConsiderInstanceLocationWithItems",
                 validateFormat: false,
                 optionalAsNullable: false,
                 useImplicitOperatorString: false);

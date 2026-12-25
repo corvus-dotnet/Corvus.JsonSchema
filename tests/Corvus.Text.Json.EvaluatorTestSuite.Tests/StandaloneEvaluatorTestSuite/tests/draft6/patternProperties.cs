@@ -351,3 +351,61 @@ public class SuitePatternPropertiesWithNullValuedInstanceProperties
         }
     }
 }
+
+[TestCategory("Draft6")]
+[TestClass]
+public class SuitePatternPropertiesWithAnEmptyPattern
+{
+    private static Fixture? s_fixture;
+
+    [ClassInitialize]
+    public static async Task ClassInit(TestContext _)
+    {
+        s_fixture = new Fixture();
+        await s_fixture.InitializeAsync();
+    }
+
+    [ClassCleanup]
+    public static void ClassCleanupMethod()
+    {
+        s_fixture = null;
+    }
+
+    [TestMethod]
+    public void TestAllValuesValid()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("{ \"foo\": 1, \"\": 2 }");
+        Assert.IsTrue(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void TestEmptyPatternMatchesANonEmptyName()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("{ \"foo\": \"bar\" }");
+        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void TestEmptyPatternMatchesAnEmptyName()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("{ \"\": \"foo\" }");
+        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    public class Fixture
+    {
+        public CompiledEvaluator Evaluator { get; private set; }
+
+        public async Task InitializeAsync()
+        {
+            this.Evaluator = await TestEvaluatorHelper.GenerateEvaluatorForVirtualFileAsync(
+                "tests/draft6/patternProperties.json",
+                "{\n                \"patternProperties\": {\n                    \"\": { \"type\": \"integer\" }\n                }\n            }",
+                "StandaloneEvaluatorTestSuite.Draft6.PatternProperties",
+                "../../../../../JSON-Schema-Test-Suite/validation/tests",
+                "http://json-schema.org/draft-06/schema#",
+                validateFormat: false,
+                Assembly.GetExecutingAssembly());
+        }
+    }
+}

@@ -457,6 +457,30 @@ public class SuiteValidationOfDateTimeStrings
         Assert.IsFalse(instance.Validate(ValidationContext.ValidContext).IsValid);
     }
 
+    [TestMethod]
+    public void TestAnRFC9557TimeZoneSuffixIsInvalid()
+    {
+        using var doc = JsonDocument.Parse("\"2022-07-08T00:14:07Z[Europe/London]\"");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsFalse(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
+    public void TestAnRFC9557CriticalTimeZoneSuffixIsInvalid()
+    {
+        using var doc = JsonDocument.Parse("\"2022-07-08T00:14:07+01:00[!Europe/Paris]\"");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsFalse(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
+    public void TestAnRFC9557SuffixTagIsInvalid()
+    {
+        using var doc = JsonDocument.Parse("\"2022-07-08T00:14:07Z[u-ca=chinese]\"");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsFalse(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
     public class Fixture : IDisposable
     {
         private JsonSchemaBuilderDriver? _driver;

@@ -511,6 +511,13 @@ public class SuiteValidationOfInternationalizedHostNames
     }
 
     [TestMethod]
+    public void TestAValidALabelWithAMixedCaseAcePrefix()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("\"Xn--bcher-kva.example\"");
+        Assert.IsTrue(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
     public void TestTheTwoArabicIndicDigitBlocksMayAppearInDifferentLabels()
     {
         using var doc = ParsedJsonDocument<JsonElement>.Parse("\"\\u0628\\u0660.\\u0628\\u06f0\"");

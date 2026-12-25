@@ -485,3 +485,98 @@ public class SuiteDependentSchemasWithAdditionalProperties
         }
     }
 }
+
+[TestCategory("Draft202012")]
+[TestClass]
+public class SuiteEmptyStringPropertyNameDeclaredInProperties
+{
+    private static Fixture? s_fixture;
+
+    [ClassInitialize]
+    public static async Task ClassInit(TestContext _)
+    {
+        s_fixture = new Fixture();
+        await s_fixture.InitializeAsync();
+    }
+
+    [ClassCleanup]
+    public static void ClassCleanupMethod()
+    {
+        s_fixture = null;
+    }
+
+    [TestMethod]
+    public void TestEmptyNameIsNotAdditional()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("{ \"\": 1 }");
+        Assert.IsTrue(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    public class Fixture
+    {
+        public CompiledEvaluator Evaluator { get; private set; }
+
+        public async Task InitializeAsync()
+        {
+            this.Evaluator = await TestEvaluatorHelper.GenerateEvaluatorForVirtualFileAsync(
+                "tests/draft2020-12/additionalProperties.json",
+                "{\n                \"properties\": { \"\": {} },\n                \"additionalProperties\": false\n            }",
+                "StandaloneEvaluatorTestSuite.Draft202012.AdditionalProperties",
+                "../../../../../JSON-Schema-Test-Suite/validation/tests",
+                "https://json-schema.org/draft/2020-12/schema",
+                validateFormat: false,
+                Assembly.GetExecutingAssembly());
+        }
+    }
+}
+
+[TestCategory("Draft202012")]
+[TestClass]
+public class SuiteEmptyStringPropertyNameAsAnAdditionalProperty
+{
+    private static Fixture? s_fixture;
+
+    [ClassInitialize]
+    public static async Task ClassInit(TestContext _)
+    {
+        s_fixture = new Fixture();
+        await s_fixture.InitializeAsync();
+    }
+
+    [ClassCleanup]
+    public static void ClassCleanupMethod()
+    {
+        s_fixture = null;
+    }
+
+    [TestMethod]
+    public void TestEmptyNameValidAgainstAdditionalProperties()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("{ \"foo\": \"bar\", \"\": 1 }");
+        Assert.IsTrue(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void TestEmptyNameInvalidAgainstAdditionalProperties()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("{ \"foo\": \"bar\", \"\": \"baz\" }");
+        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    public class Fixture
+    {
+        public CompiledEvaluator Evaluator { get; private set; }
+
+        public async Task InitializeAsync()
+        {
+            this.Evaluator = await TestEvaluatorHelper.GenerateEvaluatorForVirtualFileAsync(
+                "tests/draft2020-12/additionalProperties.json",
+                "{\n                \"properties\": { \"foo\": {} },\n                \"additionalProperties\": { \"type\": \"integer\" }\n            }",
+                "StandaloneEvaluatorTestSuite.Draft202012.AdditionalProperties",
+                "../../../../../JSON-Schema-Test-Suite/validation/tests",
+                "https://json-schema.org/draft/2020-12/schema",
+                validateFormat: false,
+                Assembly.GetExecutingAssembly());
+        }
+    }
+}

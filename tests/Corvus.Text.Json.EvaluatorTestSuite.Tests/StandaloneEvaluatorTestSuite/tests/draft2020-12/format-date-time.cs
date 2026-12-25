@@ -435,6 +435,27 @@ public class SuiteValidationOfDateTimeStrings
         Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
     }
 
+    [TestMethod]
+    public void TestAnRfc9557TimeZoneSuffixIsInvalid()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("\"2022-07-08T00:14:07Z[Europe/London]\"");
+        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void TestAnRfc9557CriticalTimeZoneSuffixIsInvalid()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("\"2022-07-08T00:14:07+01:00[!Europe/Paris]\"");
+        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void TestAnRfc9557SuffixTagIsInvalid()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("\"2022-07-08T00:14:07Z[u-ca=chinese]\"");
+        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
     public class Fixture
     {
         public CompiledEvaluator Evaluator { get; private set; }

@@ -398,6 +398,41 @@ public class SuiteValidationOfUrIs
         Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
     }
 
+    [TestMethod]
+    public void TestAUriWithAPortIsValid()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("\"http://example.com:8080/\"");
+        Assert.IsTrue(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void TestAUriWithAnIPv6LiteralAndAPortIsValid()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("\"http://[::1]:8080/\"");
+        Assert.IsTrue(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void TestAUriWithUserInformationBeforeAnIPv6LiteralIsValid()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("\"http://user@[::1]/\"");
+        Assert.IsTrue(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void TestAUriWithAnEmptyPortIsValid()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("\"http://example.com:/\"");
+        Assert.IsTrue(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void TestALineFeedBeforeTheColonOfTheSchemeIsInvalid()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("\"http\\n://example.com/\"");
+        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
     public class Fixture
     {
         public CompiledEvaluator Evaluator { get; private set; }

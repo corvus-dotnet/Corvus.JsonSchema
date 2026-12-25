@@ -1301,3 +1301,360 @@ public class SuiteRemoteHttpRefWithNestedAbsoluteRef
         }
     }
 }
+
+[TestCategory("Draft202012")]
+[TestClass]
+public class SuiteRefWithAParentDirectorySegment
+{
+    private static Fixture? s_fixture;
+
+    [ClassInitialize]
+    public static async Task ClassInit(TestContext _)
+    {
+        s_fixture = new Fixture();
+        await s_fixture.InitializeAsync();
+    }
+
+    [ClassCleanup]
+    public static void ClassCleanupMethod()
+    {
+        s_fixture = null;
+    }
+
+    [TestMethod]
+    public void TestAStringIsValid()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("\"foo\"");
+        Assert.IsTrue(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void TestANonStringIsInvalid()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("1");
+        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    public class Fixture
+    {
+        public CompiledEvaluator Evaluator { get; private set; }
+
+        public async Task InitializeAsync()
+        {
+            this.Evaluator = await TestEvaluatorHelper.GenerateEvaluatorForVirtualFileAsync(
+                "tests/draft2020-12/id.json",
+                "{\n                \"$id\": \"http://example.com/a/b/c.json\",\n                \"$ref\": \"../d.json\",\n                \"$defs\": {\n                    \"target\": {\n                        \"$id\": \"http://example.com/a/d.json\",\n                        \"type\": \"string\"\n                    }\n                }\n            }",
+                "StandaloneEvaluatorTestSuite.Draft202012.Id",
+                "../../../../../JSON-Schema-Test-Suite/validation/tests",
+                "https://json-schema.org/draft/2020-12/schema",
+                validateFormat: false,
+                Assembly.GetExecutingAssembly());
+        }
+    }
+}
+
+[TestCategory("Draft202012")]
+[TestClass]
+public class SuiteRefWithTwoParentDirectorySegments
+{
+    private static Fixture? s_fixture;
+
+    [ClassInitialize]
+    public static async Task ClassInit(TestContext _)
+    {
+        s_fixture = new Fixture();
+        await s_fixture.InitializeAsync();
+    }
+
+    [ClassCleanup]
+    public static void ClassCleanupMethod()
+    {
+        s_fixture = null;
+    }
+
+    [TestMethod]
+    public void TestAStringIsValid()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("\"foo\"");
+        Assert.IsTrue(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void TestANonStringIsInvalid()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("1");
+        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    public class Fixture
+    {
+        public CompiledEvaluator Evaluator { get; private set; }
+
+        public async Task InitializeAsync()
+        {
+            this.Evaluator = await TestEvaluatorHelper.GenerateEvaluatorForVirtualFileAsync(
+                "tests/draft2020-12/id.json",
+                "{\n                \"$id\": \"http://example.com/a/b/c.json\",\n                \"$ref\": \"../../d.json\",\n                \"$defs\": {\n                    \"target\": {\n                        \"$id\": \"http://example.com/d.json\",\n                        \"type\": \"string\"\n                    }\n                }\n            }",
+                "StandaloneEvaluatorTestSuite.Draft202012.Id",
+                "../../../../../JSON-Schema-Test-Suite/validation/tests",
+                "https://json-schema.org/draft/2020-12/schema",
+                validateFormat: false,
+                Assembly.GetExecutingAssembly());
+        }
+    }
+}
+
+[TestCategory("Draft202012")]
+[TestClass]
+public class SuiteRefEndingInAParentDirectorySegment
+{
+    private static Fixture? s_fixture;
+
+    [ClassInitialize]
+    public static async Task ClassInit(TestContext _)
+    {
+        s_fixture = new Fixture();
+        await s_fixture.InitializeAsync();
+    }
+
+    [ClassCleanup]
+    public static void ClassCleanupMethod()
+    {
+        s_fixture = null;
+    }
+
+    [TestMethod]
+    public void TestAStringIsValid()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("\"foo\"");
+        Assert.IsTrue(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void TestANonStringIsInvalid()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("1");
+        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    public class Fixture
+    {
+        public CompiledEvaluator Evaluator { get; private set; }
+
+        public async Task InitializeAsync()
+        {
+            this.Evaluator = await TestEvaluatorHelper.GenerateEvaluatorForVirtualFileAsync(
+                "tests/draft2020-12/id.json",
+                "{\n                \"$id\": \"http://example.com/a/b/c.json\",\n                \"$ref\": \"x/..\",\n                \"$defs\": {\n                    \"target\": {\n                        \"$id\": \"http://example.com/a/b/\",\n                        \"type\": \"string\"\n                    }\n                }\n            }",
+                "StandaloneEvaluatorTestSuite.Draft202012.Id",
+                "../../../../../JSON-Schema-Test-Suite/validation/tests",
+                "https://json-schema.org/draft/2020-12/schema",
+                validateFormat: false,
+                Assembly.GetExecutingAssembly());
+        }
+    }
+}
+
+[TestCategory("Draft202012")]
+[TestClass]
+public class SuiteRefEndingInACurrentDirectorySegment
+{
+    private static Fixture? s_fixture;
+
+    [ClassInitialize]
+    public static async Task ClassInit(TestContext _)
+    {
+        s_fixture = new Fixture();
+        await s_fixture.InitializeAsync();
+    }
+
+    [ClassCleanup]
+    public static void ClassCleanupMethod()
+    {
+        s_fixture = null;
+    }
+
+    [TestMethod]
+    public void TestAStringIsValid()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("\"foo\"");
+        Assert.IsTrue(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void TestANonStringIsInvalid()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("1");
+        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    public class Fixture
+    {
+        public CompiledEvaluator Evaluator { get; private set; }
+
+        public async Task InitializeAsync()
+        {
+            this.Evaluator = await TestEvaluatorHelper.GenerateEvaluatorForVirtualFileAsync(
+                "tests/draft2020-12/id.json",
+                "{\n                \"$id\": \"http://example.com/a.json\",\n                \"$ref\": \"x/.\",\n                \"$defs\": {\n                    \"target\": {\n                        \"$id\": \"http://example.com/x/\",\n                        \"type\": \"string\"\n                    }\n                }\n            }",
+                "StandaloneEvaluatorTestSuite.Draft202012.Id",
+                "../../../../../JSON-Schema-Test-Suite/validation/tests",
+                "https://json-schema.org/draft/2020-12/schema",
+                validateFormat: false,
+                Assembly.GetExecutingAssembly());
+        }
+    }
+}
+
+[TestCategory("Draft202012")]
+[TestClass]
+public class SuiteRefWithOnlyAQuery
+{
+    private static Fixture? s_fixture;
+
+    [ClassInitialize]
+    public static async Task ClassInit(TestContext _)
+    {
+        s_fixture = new Fixture();
+        await s_fixture.InitializeAsync();
+    }
+
+    [ClassCleanup]
+    public static void ClassCleanupMethod()
+    {
+        s_fixture = null;
+    }
+
+    [TestMethod]
+    public void TestAStringIsValid()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("\"foo\"");
+        Assert.IsTrue(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void TestANonStringIsInvalid()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("1");
+        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    public class Fixture
+    {
+        public CompiledEvaluator Evaluator { get; private set; }
+
+        public async Task InitializeAsync()
+        {
+            this.Evaluator = await TestEvaluatorHelper.GenerateEvaluatorForVirtualFileAsync(
+                "tests/draft2020-12/id.json",
+                "{\n                \"$id\": \"http://example.com/a.json?x\",\n                \"$ref\": \"?y\",\n                \"$defs\": {\n                    \"target\": {\n                        \"$id\": \"http://example.com/a.json?y\",\n                        \"type\": \"string\"\n                    }\n                }\n            }",
+                "StandaloneEvaluatorTestSuite.Draft202012.Id",
+                "../../../../../JSON-Schema-Test-Suite/validation/tests",
+                "https://json-schema.org/draft/2020-12/schema",
+                validateFormat: false,
+                Assembly.GetExecutingAssembly());
+        }
+    }
+}
+
+[TestCategory("Draft202012")]
+[TestClass]
+public class SuiteRefWithANetworkPathReference
+{
+    private static Fixture? s_fixture;
+
+    [ClassInitialize]
+    public static async Task ClassInit(TestContext _)
+    {
+        s_fixture = new Fixture();
+        await s_fixture.InitializeAsync();
+    }
+
+    [ClassCleanup]
+    public static void ClassCleanupMethod()
+    {
+        s_fixture = null;
+    }
+
+    [TestMethod]
+    public void TestAStringIsValid()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("\"foo\"");
+        Assert.IsTrue(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void TestANonStringIsInvalid()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("1");
+        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    public class Fixture
+    {
+        public CompiledEvaluator Evaluator { get; private set; }
+
+        public async Task InitializeAsync()
+        {
+            this.Evaluator = await TestEvaluatorHelper.GenerateEvaluatorForVirtualFileAsync(
+                "tests/draft2020-12/id.json",
+                "{\n                \"$id\": \"http://example.com/a.json\",\n                \"$ref\": \"//other.example.com/b.json\",\n                \"$defs\": {\n                    \"target\": {\n                        \"$id\": \"http://other.example.com/b.json\",\n                        \"type\": \"string\"\n                    }\n                }\n            }",
+                "StandaloneEvaluatorTestSuite.Draft202012.Id",
+                "../../../../../JSON-Schema-Test-Suite/validation/tests",
+                "https://json-schema.org/draft/2020-12/schema",
+                validateFormat: false,
+                Assembly.GetExecutingAssembly());
+        }
+    }
+}
+
+[TestCategory("Draft202012")]
+[TestClass]
+public class SuiteRefAgainstABaseUriWithAnAuthorityAndAnEmptyPath
+{
+    private static Fixture? s_fixture;
+
+    [ClassInitialize]
+    public static async Task ClassInit(TestContext _)
+    {
+        s_fixture = new Fixture();
+        await s_fixture.InitializeAsync();
+    }
+
+    [ClassCleanup]
+    public static void ClassCleanupMethod()
+    {
+        s_fixture = null;
+    }
+
+    [TestMethod]
+    public void TestAStringIsValid()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("\"foo\"");
+        Assert.IsTrue(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void TestANonStringIsInvalid()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("1");
+        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    public class Fixture
+    {
+        public CompiledEvaluator Evaluator { get; private set; }
+
+        public async Task InitializeAsync()
+        {
+            this.Evaluator = await TestEvaluatorHelper.GenerateEvaluatorForVirtualFileAsync(
+                "tests/draft2020-12/id.json",
+                "{\n                \"$id\": \"http://example.com\",\n                \"$ref\": \"foo.json\",\n                \"$defs\": {\n                    \"target\": {\n                        \"$id\": \"http://example.com/foo.json\",\n                        \"type\": \"string\"\n                    }\n                }\n            }",
+                "StandaloneEvaluatorTestSuite.Draft202012.Id",
+                "../../../../../JSON-Schema-Test-Suite/validation/tests",
+                "https://json-schema.org/draft/2020-12/schema",
+                validateFormat: false,
+                Assembly.GetExecutingAssembly());
+        }
+    }
+}

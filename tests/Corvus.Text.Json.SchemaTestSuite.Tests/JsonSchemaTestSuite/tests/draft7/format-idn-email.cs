@@ -191,6 +191,118 @@ public class SuiteValidationOfAnInternationalizedEMailAddresses
     }
 
     [TestMethod]
+    public void TestADotBeforeTheLocalPartIsNotValid()
+    {
+        var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("\".δοκιμή@example.com\"");
+        Assert.IsFalse(dynamicInstance.EvaluateSchema());
+    }
+
+    [TestMethod]
+    public void TestADotAfterTheLocalPartIsNotValid()
+    {
+        var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("\"δοκιμή.@example.com\"");
+        Assert.IsFalse(dynamicInstance.EvaluateSchema());
+    }
+
+    [TestMethod]
+    public void TestTwoSubsequentDotsInsideTheLocalPartAreNotValid()
+    {
+        var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("\"δοκ..ιμή@example.com\"");
+        Assert.IsFalse(dynamicInstance.EvaluateSchema());
+    }
+
+    [TestMethod]
+    public void TestTwoNonAsciiAtomsSeparatedByADotAreValid()
+    {
+        var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("\"δοκ.ιμή@example.com\"");
+        Assert.IsTrue(dynamicInstance.EvaluateSchema());
+    }
+
+    [TestMethod]
+    public void TestAnUnquotedSpaceInTheLocalPartIsNotValid()
+    {
+        var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("\"δοκ ιμή@example.com\"");
+        Assert.IsFalse(dynamicInstance.EvaluateSchema());
+    }
+
+    [TestMethod]
+    public void TestAQuotedNonAsciiLocalPartWithASpaceIsValid()
+    {
+        var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("\"\\\"δοκ ιμή\\\"@example.com\"");
+        Assert.IsTrue(dynamicInstance.EvaluateSchema());
+    }
+
+    [TestMethod]
+    public void TestAQuotedNonAsciiLocalPartWithAnIsValid()
+    {
+        var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("\"\\\"δοκ@ιμή\\\"@example.com\"");
+        Assert.IsTrue(dynamicInstance.EvaluateSchema());
+    }
+
+    [TestMethod]
+    public void TestTwoUnquotedSignsAreNotValid()
+    {
+        var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("\"δοκιμή@δοκιμή@example.com\"");
+        Assert.IsFalse(dynamicInstance.EvaluateSchema());
+    }
+
+    [TestMethod]
+    public void TestACommaInAnUnquotedLocalPartIsNotValid()
+    {
+        var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("\"δοκ,ιμή@example.com\"");
+        Assert.IsFalse(dynamicInstance.EvaluateSchema());
+    }
+
+    [TestMethod]
+    public void TestACommentInTheLocalPartIsNotValid()
+    {
+        var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("\"δοκιμή(σχόλιο)@example.com\"");
+        Assert.IsFalse(dynamicInstance.EvaluateSchema());
+    }
+
+    [TestMethod]
+    public void TestAnUnclosedDoubleQuoteInTheLocalPartIsNotValid()
+    {
+        var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("\"\\\"δοκιμή@example.com\"");
+        Assert.IsFalse(dynamicInstance.EvaluateSchema());
+    }
+
+    [TestMethod]
+    public void TestTextAfterTheClosingDoubleQuoteIsNotValid()
+    {
+        var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("\"\\\"δοκ\\\"ιμή@example.com\"");
+        Assert.IsFalse(dynamicInstance.EvaluateSchema());
+    }
+
+    [TestMethod]
+    public void TestAnUnescapedDoubleQuoteInAnUnquotedLocalPartIsNotValid()
+    {
+        var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("\"δοκ\\\"ιμή@example.com\"");
+        Assert.IsFalse(dynamicInstance.EvaluateSchema());
+    }
+
+    [TestMethod]
+    public void TestATabInTheLocalPartIsNotValid()
+    {
+        var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("\"δοκ\\tιμή@example.com\"");
+        Assert.IsFalse(dynamicInstance.EvaluateSchema());
+    }
+
+    [TestMethod]
+    public void TestLocalPartIsRequired()
+    {
+        var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("\"@example.com\"");
+        Assert.IsFalse(dynamicInstance.EvaluateSchema());
+    }
+
+    [TestMethod]
+    public void TestAnEmptyStringIsNotValid()
+    {
+        var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("\"\"");
+        Assert.IsFalse(dynamicInstance.EvaluateSchema());
+    }
+
+    [TestMethod]
     public void TestADomainLabelStartingWithAHyphenIsNotValid()
     {
         var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("\"δοκιμή@-example.com\"");
@@ -226,9 +338,44 @@ public class SuiteValidationOfAnInternationalizedEMailAddresses
     }
 
     [TestMethod]
+    public void TestASingleLabelNonAsciiDomainIsValid()
+    {
+        var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("\"δοκιμή@테스트\"");
+        Assert.IsTrue(dynamicInstance.EvaluateSchema());
+    }
+
+    [TestMethod]
+    public void TestASpaceInTheDomainIsNotValid()
+    {
+        var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("\"δοκιμή@exa mple.com\"");
+        Assert.IsFalse(dynamicInstance.EvaluateSchema());
+    }
+
+    [TestMethod]
+    public void TestADomainLabelStartingWithACombiningMarkIsNotValid()
+    {
+        var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("\"δοκιμή@\\u0300례.테스트\"");
+        Assert.IsFalse(dynamicInstance.EvaluateSchema());
+    }
+
+    [TestMethod]
     public void TestDomainIsRequired()
     {
         var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("\"δοκιμή@\"");
+        Assert.IsFalse(dynamicInstance.EvaluateSchema());
+    }
+
+    [TestMethod]
+    public void TestATrailingLineFeedIsNotValid()
+    {
+        var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("\"δοκιμή@example.com\\n\"");
+        Assert.IsFalse(dynamicInstance.EvaluateSchema());
+    }
+
+    [TestMethod]
+    public void TestATrailingCarriageReturnIsNotValid()
+    {
+        var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("\"δοκιμή@example.com\\r\"");
         Assert.IsFalse(dynamicInstance.EvaluateSchema());
     }
 

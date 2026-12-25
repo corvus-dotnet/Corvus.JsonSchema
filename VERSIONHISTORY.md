@@ -1,5 +1,13 @@
 # Version History
 
+## V5.8.17
+
+V5.8.17 fixes the integer `-0`, which the V5 evaluator read as a number different from `0` in `uniqueItems`, in a `oneOf` or `anyOf` selected by an integer constant, and in an `if` on an integer constant or `enum` of a property.
+
+### Bug fixes
+
+- **The integer `-0` is the number `0` everywhere.** Where the text of two integers can be compared as written, the V5 evaluator does so, and it took `-0` for such an integer. So `uniqueItems` accepted `[0, -0]`. A `oneOf` or `anyOf` whose branches are told apart by a property with an integer constant rejected `{"version": -0}` where the branch for `0` accepts it. An `if` that tests a property against an integer `const` or `enum`, in a schema whose object keywords are evaluated together, did not apply its `then` to `{"kind": -0}`, although evaluating with a results collector did. All three now read `-0` by its value, as they read `-0.0` and `0.0`. Generated V5 types and the standalone evaluator validate with the same code and are fixed with it. The V4 engine was not affected. The JSON-Schema-Test-Suite gained the `uniqueItems` case, and the suite the tests run is now the current one. See [#1092](https://github.com/corvus-dotnet/Corvus.JsonSchema/issues/1092).
+
 ## V5.8.16
 
 V5.8.16 fixes generation for a schema that has two reference keywords, such as `$ref` alongside `$dynamicRef`, and makes the V4 engine apply `items`, `prefixItems`, `additionalItems`, `additionalProperties`, `unevaluatedItems` and `unevaluatedProperties` to a schema that permits more than one type.

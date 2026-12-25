@@ -656,6 +656,20 @@ public class SuiteConstWith0DoesNotMatchOtherZeroLikeTypes
     }
 
     [TestMethod]
+    public void TestNegativeIntegerZeroIsValid()
+    {
+        var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("-0");
+        Assert.IsTrue(dynamicInstance.EvaluateSchema());
+    }
+
+    [TestMethod]
+    public void TestNegativeFloatZeroIsValid()
+    {
+        var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("-0.0");
+        Assert.IsTrue(dynamicInstance.EvaluateSchema());
+    }
+
+    [TestMethod]
     public void TestEmptyObjectIsInvalid()
     {
         var dynamicInstance = s_fixture!.DynamicJsonType.ParseInstance("{}");

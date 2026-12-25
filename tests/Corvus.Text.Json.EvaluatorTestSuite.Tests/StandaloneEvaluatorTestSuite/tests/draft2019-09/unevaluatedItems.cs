@@ -212,6 +212,50 @@ public class SuiteUnevaluatedItemsWithUniformItems
 
 [TestCategory("Draft201909")]
 [TestClass]
+public class SuiteUnevaluatedItemsWithBooleanTrueItems
+{
+    private static Fixture? s_fixture;
+
+    [ClassInitialize]
+    public static async Task ClassInit(TestContext _)
+    {
+        s_fixture = new Fixture();
+        await s_fixture.InitializeAsync();
+    }
+
+    [ClassCleanup]
+    public static void ClassCleanupMethod()
+    {
+        s_fixture = null;
+    }
+
+    [TestMethod]
+    public void TestAllItemsAreEvaluated()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("[1, 2]");
+        Assert.IsTrue(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    public class Fixture
+    {
+        public CompiledEvaluator Evaluator { get; private set; }
+
+        public async Task InitializeAsync()
+        {
+            this.Evaluator = await TestEvaluatorHelper.GenerateEvaluatorForVirtualFileAsync(
+                "tests/draft2019-09/unevaluatedItems.json",
+                "{\n                \"items\": true,\n                \"unevaluatedItems\": false\n            }",
+                "StandaloneEvaluatorTestSuite.Draft201909.UnevaluatedItems",
+                "../../../../../JSON-Schema-Test-Suite/validation/tests",
+                "https://json-schema.org/draft/2019-09/schema",
+                validateFormat: false,
+                Assembly.GetExecutingAssembly());
+        }
+    }
+}
+
+[TestCategory("Draft201909")]
+[TestClass]
 public class SuiteUnevaluatedItemsWithTuple
 {
     private static Fixture? s_fixture;
@@ -845,6 +889,108 @@ public class SuiteUnevaluatedItemsWithIfThenElse
 
 [TestCategory("Draft201909")]
 [TestClass]
+public class SuiteUnevaluatedItemsWithNestedUnevaluatedItemsInThen
+{
+    private static Fixture? s_fixture;
+
+    [ClassInitialize]
+    public static async Task ClassInit(TestContext _)
+    {
+        s_fixture = new Fixture();
+        await s_fixture.InitializeAsync();
+    }
+
+    [ClassCleanup]
+    public static void ClassCleanupMethod()
+    {
+        s_fixture = null;
+    }
+
+    [TestMethod]
+    public void TestWhenIfMatchesThenEvaluatesEveryItem()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("[1, 2]");
+        Assert.IsTrue(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void TestWhenIfDoesnTMatchTheItemsAreUnevaluated()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("[1]");
+        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    public class Fixture
+    {
+        public CompiledEvaluator Evaluator { get; private set; }
+
+        public async Task InitializeAsync()
+        {
+            this.Evaluator = await TestEvaluatorHelper.GenerateEvaluatorForVirtualFileAsync(
+                "tests/draft2019-09/unevaluatedItems.json",
+                "{\n                \"if\": { \"minItems\": 2 },\n                \"then\": { \"unevaluatedItems\": true },\n                \"unevaluatedItems\": false\n            }",
+                "StandaloneEvaluatorTestSuite.Draft201909.UnevaluatedItems",
+                "../../../../../JSON-Schema-Test-Suite/validation/tests",
+                "https://json-schema.org/draft/2019-09/schema",
+                validateFormat: false,
+                Assembly.GetExecutingAssembly());
+        }
+    }
+}
+
+[TestCategory("Draft201909")]
+[TestClass]
+public class SuiteUnevaluatedItemsWithNestedUnevaluatedItemsInElse
+{
+    private static Fixture? s_fixture;
+
+    [ClassInitialize]
+    public static async Task ClassInit(TestContext _)
+    {
+        s_fixture = new Fixture();
+        await s_fixture.InitializeAsync();
+    }
+
+    [ClassCleanup]
+    public static void ClassCleanupMethod()
+    {
+        s_fixture = null;
+    }
+
+    [TestMethod]
+    public void TestWhenIfDoesnTMatchElseEvaluatesEveryItem()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("[1]");
+        Assert.IsTrue(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void TestWhenIfMatchesTheItemsAreUnevaluated()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("[1, 2]");
+        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    public class Fixture
+    {
+        public CompiledEvaluator Evaluator { get; private set; }
+
+        public async Task InitializeAsync()
+        {
+            this.Evaluator = await TestEvaluatorHelper.GenerateEvaluatorForVirtualFileAsync(
+                "tests/draft2019-09/unevaluatedItems.json",
+                "{\n                \"if\": { \"minItems\": 2 },\n                \"else\": { \"unevaluatedItems\": true },\n                \"unevaluatedItems\": false\n            }",
+                "StandaloneEvaluatorTestSuite.Draft201909.UnevaluatedItems",
+                "../../../../../JSON-Schema-Test-Suite/validation/tests",
+                "https://json-schema.org/draft/2019-09/schema",
+                validateFormat: false,
+                Assembly.GetExecutingAssembly());
+        }
+    }
+}
+
+[TestCategory("Draft201909")]
+[TestClass]
 public class SuiteUnevaluatedItemsWithBooleanSchemas
 {
     private static Fixture? s_fixture;
@@ -1351,6 +1497,57 @@ public class SuiteEvaluatedItemsCollectionNeedsToConsiderInstanceLocation
             this.Evaluator = await TestEvaluatorHelper.GenerateEvaluatorForVirtualFileAsync(
                 "tests/draft2019-09/unevaluatedItems.json",
                 "{\n                \"items\": [\n                    {\n                        \"items\": [true, { \"type\": \"string\" }]\n                    }\n                ],\n                \"unevaluatedItems\": false\n            }",
+                "StandaloneEvaluatorTestSuite.Draft201909.UnevaluatedItems",
+                "../../../../../JSON-Schema-Test-Suite/validation/tests",
+                "https://json-schema.org/draft/2019-09/schema",
+                validateFormat: false,
+                Assembly.GetExecutingAssembly());
+        }
+    }
+}
+
+[TestCategory("Draft201909")]
+[TestClass]
+public class SuiteEvaluatedItemsCollectionNeedsToConsiderInstanceLocationWithItems
+{
+    private static Fixture? s_fixture;
+
+    [ClassInitialize]
+    public static async Task ClassInit(TestContext _)
+    {
+        s_fixture = new Fixture();
+        await s_fixture.InitializeAsync();
+    }
+
+    [ClassCleanup]
+    public static void ClassCleanupMethod()
+    {
+        s_fixture = null;
+    }
+
+    [TestMethod]
+    public void TestWithOnlyTheNestedEvaluatedItem()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("[[\"foo\", \"bar\"]]");
+        Assert.IsTrue(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    [TestMethod]
+    public void TestWithAnUnevaluatedItemThatExistsAtAnotherLocation()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("[[\"foo\", \"bar\"], \"bar\"]");
+        Assert.IsFalse(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    public class Fixture
+    {
+        public CompiledEvaluator Evaluator { get; private set; }
+
+        public async Task InitializeAsync()
+        {
+            this.Evaluator = await TestEvaluatorHelper.GenerateEvaluatorForVirtualFileAsync(
+                "tests/draft2019-09/unevaluatedItems.json",
+                "{\n                \"items\": [\n                    {\n                        \"items\": { \"type\": \"string\" }\n                    }\n                ],\n                \"unevaluatedItems\": false\n            }",
                 "StandaloneEvaluatorTestSuite.Draft201909.UnevaluatedItems",
                 "../../../../../JSON-Schema-Test-Suite/validation/tests",
                 "https://json-schema.org/draft/2019-09/schema",

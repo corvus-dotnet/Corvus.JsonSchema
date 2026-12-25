@@ -3955,14 +3955,15 @@ internal static partial class Evaluator
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static bool IsCanonicalInteger(ReadOnlySpan<byte> raw)
     {
-        // Optional '-', no leading zero (except "0" itself), digits only.
+        // Optional '-', digits only, and no leading zero: the only one that starts with a zero is "0" itself. "-0" is
+        // not canonical, because it is the number 0 with different text.
         int start = raw.Length > 0 && raw[0] == (byte)'-' ? 1 : 0;
         if (raw.Length == start || raw.IndexOfAny((byte)'.', (byte)'e', (byte)'E') >= 0)
         {
             return false;
         }
 
-        return !(raw[start] == (byte)'0' && raw.Length > start + 1) && raw != "-0"u8;
+        return raw[start] != (byte)'0' || raw.Length == 1;
     }
 
     private static void MarkAllEvaluated(Span<ulong> bits, int count)

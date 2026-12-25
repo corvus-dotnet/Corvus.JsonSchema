@@ -100,6 +100,56 @@ public class DiscriminatorKeyTests
     }
 
     [TestMethod]
+    public void NegativeZeroIsTheIntegerZero()
+    {
+        // -0 is the number 0, and it is not written as the key is, so it is looked up by value.
+        const string schema = """
+            {
+              "oneOf": [
+                {"type": "object", "required": ["version"], "properties": {"version": {"const": 0}, "a": {"type": "string"}}, "additionalProperties": false},
+                {"type": "object", "required": ["version"], "properties": {"version": {"const": 1}, "b": {"type": "string"}}, "additionalProperties": false}
+              ]
+            }
+            """;
+        using JsonSchemaEvaluator evaluator = JsonSchemaEvaluator.Compile(schema);
+        Assert.IsNotNull(evaluator.Program.Nodes[evaluator.RootNode].OneOfDiscriminator);
+        using JsonSchemaEvaluator loaded = JsonSchemaEvaluator.FromProgramImage(evaluator.ToProgramImage());
+        foreach ((string instance, bool expected) in new[]
+        {
+            ("""{"version": 0, "a": "x"}""", true),
+            ("""{"version": -0, "a": "x"}""", true),
+            ("""{"version": -0.0, "a": "x"}""", true),
+            ("""{"version": -0, "b": "x"}""", false),
+            ("""{"version": -1, "a": "x"}""", false),
+        })
+        {
+            using ParsedJsonDocument<JsonElement> doc = ParsedJsonDocument<JsonElement>.Parse(instance);
+            using JsonSchemaResultsCollector collector = JsonSchemaResultsCollector.Create(JsonSchemaResultsLevel.Basic);
+            Assert.AreEqual(expected, evaluator.Evaluate(doc.RootElement, collector), "collecting " + instance);
+            Assert.AreEqual(expected, evaluator.Evaluate(doc.RootElement), "flag " + instance);
+            Assert.AreEqual(expected, loaded.Evaluate(doc.RootElement), "image " + instance);
+        }
+    }
+
+    [TestMethod]
+    public void NegativeZeroSelectsTheAnyOfBranchForZero()
+    {
+        const string schema = """
+            {
+              "anyOf": [
+                {"type": "object", "required": ["version"], "properties": {"version": {"const": 0}, "a": {"type": "string"}}, "additionalProperties": false},
+                {"type": "object", "required": ["version"], "properties": {"version": {"const": 1}, "b": {"type": "string"}}, "additionalProperties": false}
+              ]
+            }
+            """;
+        using JsonSchemaEvaluator evaluator = JsonSchemaEvaluator.Compile(schema);
+        Assert.IsNotNull(evaluator.Program.Nodes[evaluator.RootNode].AnyOfDiscriminator);
+        Assert.IsTrue(evaluator.Evaluate("""{"version": 0, "a": "x"}"""));
+        Assert.IsTrue(evaluator.Evaluate("""{"version": -0, "a": "x"}"""), "-0 is the number 0.");
+        Assert.IsFalse(evaluator.Evaluate("""{"version": -0, "b": "x"}"""), "The branch for 0 rejects b.");
+    }
+
+    [TestMethod]
     public void KeysSurviveTheImage()
     {
         using JsonSchemaEvaluator evaluator = JsonSchemaEvaluator.Compile(VersionedOneOf);

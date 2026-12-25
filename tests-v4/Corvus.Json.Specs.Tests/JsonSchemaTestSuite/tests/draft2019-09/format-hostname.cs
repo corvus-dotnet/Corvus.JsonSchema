@@ -428,6 +428,14 @@ public class SuiteValidationOfALabelPunycodeHostNames
     }
 
     [TestMethod]
+    public void TestAValidALabelWithAMixedCaseACEPrefix()
+    {
+        using var doc = JsonDocument.Parse("\"Xn--bcher-kva.example\"");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsTrue(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
     public void TestContainsIllegalCharU302EHangulSingleDotToneMark()
     {
         using var doc = JsonDocument.Parse("\"xn--07jt112bpxg.xn--9t4b11yi5a\"");
@@ -726,7 +734,7 @@ public class SuiteValidationOfALabelPunycodeHostNames
             _driver = DriverFactory.CreateDraft201909Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "format-hostname.json",
-                "#/tests/3/schema",
+                "#/tests/4/schema",
                 "JsonSchemaTestSuiteDraft201909FormatHostname",
                 "ValidationOfALabelPunycodeHostNames",
                 validateFormat: true,

@@ -347,6 +347,14 @@ public class SuiteValidationOfIRIs
     }
 
     [TestMethod]
+    public void TestAPrivateUseCharacterUF0000InAFragmentIsInvalid()
+    {
+        using var doc = JsonDocument.Parse("\"http://ƒøø.ßår/#q=󰀀\"");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsFalse(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
     public void TestNonASCIICharacterInSchemeIsInvalid()
     {
         using var doc = JsonDocument.Parse("\"htτp://example.com\"");
@@ -392,6 +400,38 @@ public class SuiteValidationOfIRIs
         using var doc = JsonDocument.Parse("\"http://ƒøø.ßår/[::1]\"");
         IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
         Assert.IsFalse(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
+    public void TestAValidIRIWithAPort()
+    {
+        using var doc = JsonDocument.Parse("\"http://ƒøø.ßår:8080/\"");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsTrue(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
+    public void TestAnEmptyPortIsValid()
+    {
+        using var doc = JsonDocument.Parse("\"http://example.com:/\"");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsTrue(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
+    public void TestAValidIRIWithAnIPv6LiteralAndPort()
+    {
+        using var doc = JsonDocument.Parse("\"http://[::1]:8080/\"");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsTrue(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
+    public void TestAnAtSignInARootlessPathIsValid()
+    {
+        using var doc = JsonDocument.Parse("\"mailto:user@example.com\"");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsTrue(instance.Validate(ValidationContext.ValidContext).IsValid);
     }
 
     public class Fixture : IDisposable

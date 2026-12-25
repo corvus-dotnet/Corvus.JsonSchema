@@ -275,3 +275,47 @@ public class SuiteValidationOfHostNames
         }
     }
 }
+
+[TestCategory("Draft6")]
+[TestClass]
+public class SuiteValidationOfHostNamesWithoutIdnaRules
+{
+    private static Fixture? s_fixture;
+
+    [ClassInitialize]
+    public static async Task ClassInit(TestContext _)
+    {
+        s_fixture = new Fixture();
+        await s_fixture.InitializeAsync();
+    }
+
+    [ClassCleanup]
+    public static void ClassCleanupMethod()
+    {
+        s_fixture = null;
+    }
+
+    [TestMethod]
+    public void TestInThe3rdAnd4thPositionIsValid()
+    {
+        using var doc = ParsedJsonDocument<JsonElement>.Parse("\"ab--cd.example\"");
+        Assert.IsTrue(s_fixture!.Evaluator.Evaluate(doc.RootElement));
+    }
+
+    public class Fixture
+    {
+        public CompiledEvaluator Evaluator { get; private set; }
+
+        public async Task InitializeAsync()
+        {
+            this.Evaluator = await TestEvaluatorHelper.GenerateEvaluatorForVirtualFileAsync(
+                "tests/draft6/format-hostname.json",
+                "{\n                \"format\": \"hostname\"\n            }",
+                "StandaloneEvaluatorTestSuite.Draft6.FormatHostname",
+                "../../../../../JSON-Schema-Test-Suite/validation/tests",
+                "http://json-schema.org/draft-06/schema#",
+                validateFormat: true,
+                Assembly.GetExecutingAssembly());
+        }
+    }
+}

@@ -173,6 +173,6 @@ if (length(failures) > 0L) {
   writeLines(failures)
   stop(sprintf("%d of %d cases failed", length(failures), total))
 }
-stopifnot(total == 8633L)
+stopifnot(total == 9136L)
 cat(sprintf("%d cases: every one as JSON text and, but for %d that hold a NUL, read in place from R values\n",
             total, text_only))

@@ -90,12 +90,18 @@ jobs:
           r-version: ${{ matrix.r }}
           use-public-rspm: true
       - name: Setup Rust
-        # R's toolchain on Windows (Rtools) links the GNU target.
+        # R's toolchain on Windows (Rtools) links the GNU target. There it is Rust 1.100, the newest that Rtools'
+        # linker supports: Rust 1.101 and later need GNU Binutils 2.44, and Rtools 45 has 2.43.1 (see configure.win).
+        # The step after the check tries the current Rust. When that one says the pin can go, take it out.
         shell: bash
         run: |
-          rustup toolchain install stable --profile minimal
-          rustup default stable
-          if [ "$RUNNER_OS" = Windows ]; then rustup target add x86_64-pc-windows-gnu; fi
+          if [ "$RUNNER_OS" = Windows ]; then
+            rustup toolchain install 1.100 --profile minimal --target x86_64-pc-windows-gnu
+            rustup default 1.100
+          else
+            rustup toolchain install stable --profile minimal
+            rustup default stable
+          fi
           cargo --version
       - name: Install jsonlite
         run: install.packages("jsonlite")
@@ -123,6 +129,31 @@ jobs:
           fi
           grep -h "cases:" corvusjsonschema.Rcheck/tests/test_suite.Rout \
             || { echo "::error::The JSON-Schema-Test-Suite did not run."; exit 1; }
+      - name: The current Rust is refused or works
+        # On Windows, the current Rust with Rtools' linker made a library that took the R session down at the first
+        # compile_schema. The package must never install like that: either configure.win refuses the pair, or the
+        # linker is new enough and the installed package runs.
+        if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          rustup toolchain install stable --profile minimal --target x86_64-pc-windows-gnu
+          export RUSTUP_TOOLCHAIN=stable
+          rustc --version
+          mkdir -p current-rust-library
+          if R CMD INSTALL --library=current-rust-library corvusjsonschema_*.tar.gz > current-rust.log 2>&1; then
+            cat > current-rust.R <<'EOF'
+          library(corvusjsonschema, lib.loc = "current-rust-library")
+          stopifnot(is_valid_json(compile_schema('{"type": "integer"}'), "1"))
+          EOF
+            Rscript current-rust.R
+            echo "::notice::The current Rust builds a package that runs with this Rtools. The pin to 1.100 can go."
+          elif grep -q "corvusjsonschema cannot be built with Rust" current-rust.log; then
+            grep -B1 -A8 "corvusjsonschema cannot be built with Rust" current-rust.log
+          else
+            cat current-rust.log
+            echo "::error::The installation failed, and not with configure.win's refusal."
+            exit 1
+          fi
       - name: Upload the check's logs
         if: failure()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1

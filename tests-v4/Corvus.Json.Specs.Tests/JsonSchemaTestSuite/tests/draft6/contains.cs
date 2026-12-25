@@ -440,6 +440,168 @@ public class SuiteItemsContains
 
 [TestCategory("Draft6")]
 [TestClass]
+public class SuiteItemsArrayContains
+{
+    private static Fixture? s_fixture;
+
+    [ClassInitialize]
+    public static async Task ClassInit(TestContext _)
+    {
+        s_fixture = new Fixture();
+        await s_fixture.InitializeAsync();
+    }
+
+    [ClassCleanup]
+    public static void ClassCleanupMethod()
+    {
+        if (s_fixture is not null)
+        {
+            s_fixture.Dispose();
+            s_fixture = null;
+        }
+    }
+
+    [TestMethod]
+    public void TestEmptyArray()
+    {
+        using var doc = JsonDocument.Parse("[]");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsFalse(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
+    public void TestShorterThanTheTupleNoMatchingItem()
+    {
+        using var doc = JsonDocument.Parse("[\"user\"]");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsFalse(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
+    public void TestShorterThanTheTupleMatchingItem()
+    {
+        using var doc = JsonDocument.Parse("[\"admin\"]");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsTrue(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
+    public void TestLongerThanTheTupleNoMatchingItem()
+    {
+        using var doc = JsonDocument.Parse("[\"user\", 1, \"guest\"]");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsFalse(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
+    public void TestLongerThanTheTupleMatchingItemAfterIt()
+    {
+        using var doc = JsonDocument.Parse("[\"user\", 1, \"admin\"]");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsTrue(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    public class Fixture : IDisposable
+    {
+        private JsonSchemaBuilderDriver? _driver;
+
+        public global::System.Type GeneratedType { get; private set; } = null!;
+
+        public async Task InitializeAsync()
+        {
+            _driver = DriverFactory.CreateDraft6Driver();
+            GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
+                "contains.json",
+                "#/tests/6/schema",
+                "JsonSchemaTestSuiteDraft6Contains",
+                "ItemsArrayContains",
+                validateFormat: false,
+                optionalAsNullable: false,
+                useImplicitOperatorString: false);
+        }
+
+        public void Dispose()
+        {
+            _driver?.Dispose();
+        }
+    }
+}
+
+[TestCategory("Draft6")]
+[TestClass]
+public class SuiteContainsEvaluatesNestedArraysIndependently
+{
+    private static Fixture? s_fixture;
+
+    [ClassInitialize]
+    public static async Task ClassInit(TestContext _)
+    {
+        s_fixture = new Fixture();
+        await s_fixture.InitializeAsync();
+    }
+
+    [ClassCleanup]
+    public static void ClassCleanupMethod()
+    {
+        if (s_fixture is not null)
+        {
+            s_fixture.Dispose();
+            s_fixture = null;
+        }
+    }
+
+    [TestMethod]
+    public void TestMatchingArrayFollowedByAnEmptyArray()
+    {
+        using var doc = JsonDocument.Parse("[[1], []]");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsFalse(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
+    public void TestBothArraysContainAMatchingItem()
+    {
+        using var doc = JsonDocument.Parse("[[1], [2]]");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsTrue(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    [TestMethod]
+    public void TestSecondArrayContainsNoMatchingItem()
+    {
+        using var doc = JsonDocument.Parse("[[1], [\"x\"]]");
+        IJsonValue instance = JsonSchemaBuilderDriver.CreateInstance(s_fixture!.GeneratedType, doc.RootElement);
+        Assert.IsFalse(instance.Validate(ValidationContext.ValidContext).IsValid);
+    }
+
+    public class Fixture : IDisposable
+    {
+        private JsonSchemaBuilderDriver? _driver;
+
+        public global::System.Type GeneratedType { get; private set; } = null!;
+
+        public async Task InitializeAsync()
+        {
+            _driver = DriverFactory.CreateDraft6Driver();
+            GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
+                "contains.json",
+                "#/tests/7/schema",
+                "JsonSchemaTestSuiteDraft6Contains",
+                "ContainsEvaluatesNestedArraysIndependently",
+                validateFormat: false,
+                optionalAsNullable: false,
+                useImplicitOperatorString: false);
+        }
+
+        public void Dispose()
+        {
+            _driver?.Dispose();
+        }
+    }
+}
+
+[TestCategory("Draft6")]
+[TestClass]
 public class SuiteContainsWithNullInstanceElements
 {
     private static Fixture? s_fixture;
@@ -480,7 +642,7 @@ public class SuiteContainsWithNullInstanceElements
             _driver = DriverFactory.CreateDraft6Driver();
             GeneratedType = await _driver.GenerateTypeForJsonSchemaTestSuite(
                 "contains.json",
-                "#/tests/6/schema",
+                "#/tests/9/schema",
                 "JsonSchemaTestSuiteDraft6Contains",
                 "ContainsWithNullInstanceElements",
                 validateFormat: false,
