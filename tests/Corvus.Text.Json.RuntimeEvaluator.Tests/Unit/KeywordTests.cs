@@ -34,6 +34,70 @@ public class KeywordTests
     }
 
     [TestMethod]
+    [DataRow("""{"multipleOf": 0.25}""", "0.5", true)]
+    [DataRow("""{"multipleOf": 0.25}""", "0.6", false)]
+    [DataRow("""{"multipleOf": 2.5}""", "5", true)]
+    [DataRow("""{"multipleOf": 2.5}""", "6", false)]
+    [DataRow("""{"multipleOf": 25}""", "50", true)]
+    [DataRow("""{"multipleOf": 25}""", "60", false)]
+    [DataRow("""{"multipleOf": 25}""", "1.5e2", true)]
+    [DataRow("""{"multipleOf": 25}""", "1.6e2", false)]
+    [DataRow("""{"minimum": 0.0, "multipleOf": 25}""", "50", true)]
+    [DataRow("""{"minimum": 0.0, "multipleOf": 25}""", "60", false)]
+    [DataRow("""{"multipleOf": 10000000000000000005}""", "20000000000000000010", true)]
+    [DataRow("""{"multipleOf": 10000000000000000005}""", "20000000000000000011", false)]
+    [DataRow("""{"multipleOf": 300000000000000000000000000007}""", "600000000000000000000000000014000", true)]
+    [DataRow("""{"multipleOf": 300000000000000000000000000007}""", "600000000000000000000000000015000", false)]
+    [DataRow("""{"multipleOf": 524288}""", "1e18", false)]
+    [DataRow("""{"multipleOf": 524288}""", "1e19", true)]
+    public void MultipleOfCountsTrailingZeros(string schema, string instance, bool expected)
+    {
+        // Issue #1095: a multiple whose normalized significand needs right-padded zeros to
+        // align with the divisor, in every engine and at every results level.
+        AssertEveryMode(schema, instance, expected);
+    }
+
+    [TestMethod]
+    [DataRow("""{"minimum": 0.011}""", "0.01", false)]
+    [DataRow("""{"minimum": 0.011}""", "0.011", true)]
+    [DataRow("""{"minimum": 0.011}""", "0.012", true)]
+    [DataRow("""{"maximum": 0.01}""", "0.09", false)]
+    [DataRow("""{"maximum": 0.01}""", "0.01", true)]
+    [DataRow("""{"maximum": 0.01}""", "0.009", true)]
+    [DataRow("""{"exclusiveMinimum": 0.01}""", "0.02", true)]
+    [DataRow("""{"exclusiveMinimum": 0.01}""", "0.01", false)]
+    [DataRow("""{"exclusiveMaximum": 0.011}""", "0.01", true)]
+    [DataRow("""{"exclusiveMaximum": 0.011}""", "0.011", false)]
+    [DataRow("""{"const": 0.01}""", "0.02", false)]
+    [DataRow("""{"const": 0.01}""", "0.01", true)]
+    [DataRow("""{"const": 0.01}""", "1e-2", true)]
+    [DataRow("""{"enum": [0.01]}""", "0.02", false)]
+    [DataRow("""{"enum": [0.01]}""", "0.01", true)]
+    [DataRow("""{"minimum": -0.011}""", "-0.012", false)]
+    [DataRow("""{"minimum": -0.011}""", "-0.01", true)]
+    public void SmallDecimalsCompareByDigits(string schema, string instance, bool expected)
+    {
+        // Issue #1096: distinct values of the same magnitude below 0.1.
+        AssertEveryMode(schema, instance, expected);
+    }
+
+    private static void AssertEveryMode(string schema, string instance, bool expected)
+    {
+        foreach (JsonSchemaCodeGeneration generation in new[] { JsonSchemaCodeGeneration.Disabled, JsonSchemaCodeGeneration.Eager })
+        {
+            var options = new JsonSchemaEvaluatorOptions { CodeGeneration = generation };
+            using JsonSchemaEvaluator evaluator = JsonSchemaEvaluator.Compile(schema, options);
+            Assert.AreEqual(expected, evaluator.Evaluate(instance), $"{generation}, boolean");
+
+            foreach (JsonSchemaResultsLevel level in new[] { JsonSchemaResultsLevel.Basic, JsonSchemaResultsLevel.Detailed, JsonSchemaResultsLevel.Verbose })
+            {
+                using JsonSchemaResultsCollector collector = JsonSchemaResultsCollector.Create(level);
+                Assert.AreEqual(expected, evaluator.Evaluate(instance, collector), $"{generation}, {level}");
+            }
+        }
+    }
+
+    [TestMethod]
     public void StringLengthCountsCodePoints()
     {
         Assert.IsTrue(Eval("""{"maxLength": 2}""", "\"\\uD83D\\uDCA9\\uD83D\\uDCA9\""));

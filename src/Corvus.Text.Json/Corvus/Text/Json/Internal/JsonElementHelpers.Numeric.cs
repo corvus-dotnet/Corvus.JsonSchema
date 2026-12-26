@@ -49,7 +49,8 @@ public static partial class JsonElementHelpers
         100000000000000000UL,
     ];
 
-    private static readonly ulong MaxTenPowExponent = (ulong)10e18;
+    // 10^MaxExponent: the multiplier for one whole chunk of MaxExponent right-padded zeros.
+    private const ulong MaxTenPowExponent = 1_000_000_000_000_000_000UL;
 
     /// <summary>
     /// Compares two valid UTF-8 encoded JSON numbers for decimal equality.
@@ -236,7 +237,7 @@ public static partial class JsonElementHelpers
             6 => IsDivisibleBySix(integral, fractional, totalLength + netExponent - 1),
             8 => IsDivisibleByEight(integral, fractional, totalLength + netExponent - 1),
             10 => IsDivisibleByTen(integral, fractional, totalLength + netExponent - 1),
-            _ => GeneralPurposeIsMultipleOf(integral, fractional, totalLength + netExponent - 1, divisor),
+            _ => GeneralPurposeIsMultipleOf(integral, fractional, netExponent, divisor),
         };
     }
 
@@ -339,7 +340,7 @@ public static partial class JsonElementHelpers
             return IsDivisibleByTen(integral, fractional, totalLength + netExponent - 1);
         }
 
-        return GeneralPurposeIsMultipleOf(integral, fractional, totalLength + netExponent - 1, divisor);
+        return GeneralPurposeIsMultipleOf(integral, fractional, netExponent, divisor);
     }
 
     /// <summary>
@@ -3600,29 +3601,34 @@ public static partial class JsonElementHelpers
         return value == 0;
     }
 
-    private static bool GeneralPurposeIsMultipleOf(ReadOnlySpan<byte> integral, ReadOnlySpan<byte> fractional, int maxSignificandIndex, ulong divisor)
+    private static bool GeneralPurposeIsMultipleOf(ReadOnlySpan<byte> integral, ReadOnlySpan<byte> fractional, int trailingZeros, ulong divisor)
     {
         // Step 5.
         // for each index i, from 0 to the length of the significand, accumulate the remainder using the mod of the divisor
         // i.e. remainder = (remainder * 10 + digitValue) % divisor;
-        // Use the GetDigitAtPosition() method to get the digit value using the integral and fractional parts, and the net exponent.
+        // Use the GetDigitAtPosition() method to get the digit value using the integral and fractional parts.
         // Return remainder == 0.
-        // By using a ulong for the divisor, we support ~19 digits of precision in the divisor
+        if (divisor > uint.MaxValue)
+        {
+            // The remainder is less than the divisor, so the products below fit in a ulong only
+            // when the divisor fits in 32 bits. A larger divisor needs wider arithmetic.
+            return GeneralPurposeIsMultipleOfWide(integral, fractional, trailingZeros, divisor);
+        }
+
         ulong remainder = 0;
 
-        int maxRealSignificandIndex = integral.Length + fractional.Length;
+        int significandLength = integral.Length + fractional.Length;
 
-        for (int i = 0; i < maxRealSignificandIndex; ++i)
+        for (int i = 0; i < significandLength; ++i)
         {
             remainder = (remainder * 10 + GetValueAtPosition(integral, fractional, i)) % divisor;
         }
 
-        // Now, we need to work on the remaining exponent that is the right-padded zeros
+        // Now, we need to work on the right-padded zeros implied by the net exponent
         // We need to do this in chunks, as 10^exponent may be larger than ulong.MaxValue
-        int remainingExponent = maxSignificandIndex - maxRealSignificandIndex;
-        if (remainingExponent > 0)
+        if (trailingZeros > 0)
         {
-            int count = Math.DivRem(remainingExponent, MaxExponent, out int lastExponent);
+            int count = Math.DivRem(trailingZeros, MaxExponent, out int lastExponent);
             for (int i = 0; i < count; ++i)
             {
                 remainder = (remainder * (MaxTenPowExponent % divisor)) % divisor;
@@ -3639,29 +3645,65 @@ public static partial class JsonElementHelpers
         return remainder == 0;
     }
 
-    private static bool GeneralPurposeIsMultipleOf(ReadOnlySpan<byte> integral, ReadOnlySpan<byte> fractional, int maxSignificandIndex, System.Numerics.BigInteger divisor)
+#if NET
+    private static bool GeneralPurposeIsMultipleOfWide(ReadOnlySpan<byte> integral, ReadOnlySpan<byte> fractional, int trailingZeros, ulong divisor)
+    {
+        // The same algorithm as the ulong path, with 128-bit intermediate products so that
+        // a divisor of up to 64 bits cannot overflow.
+        ulong remainder = 0;
+
+        int significandLength = integral.Length + fractional.Length;
+
+        for (int i = 0; i < significandLength; ++i)
+        {
+            remainder = (ulong)((((UInt128)remainder * 10) + GetValueAtPosition(integral, fractional, i)) % divisor);
+        }
+
+        if (trailingZeros > 0)
+        {
+            int count = Math.DivRem(trailingZeros, MaxExponent, out int lastExponent);
+            for (int i = 0; i < count; ++i)
+            {
+                remainder = (ulong)(((UInt128)remainder * (MaxTenPowExponent % divisor)) % divisor);
+            }
+
+            if (lastExponent > 0)
+            {
+                remainder = (ulong)(((UInt128)remainder * (TenPowTable[lastExponent] % divisor)) % divisor);
+            }
+        }
+
+        return remainder == 0;
+    }
+#else
+    private static bool GeneralPurposeIsMultipleOfWide(ReadOnlySpan<byte> integral, ReadOnlySpan<byte> fractional, int trailingZeros, ulong divisor)
+    {
+        // There is no 128-bit integer on this target, so use the arbitrary-precision path.
+        return GeneralPurposeIsMultipleOf(integral, fractional, trailingZeros, new System.Numerics.BigInteger(divisor));
+    }
+#endif
+
+    private static bool GeneralPurposeIsMultipleOf(ReadOnlySpan<byte> integral, ReadOnlySpan<byte> fractional, int trailingZeros, System.Numerics.BigInteger divisor)
     {
         // Step 5.
         // for each index i, from 0 to the length of the significand, accumulate the remainder using the mod of the divisor
         // i.e. remainder = (remainder * 10 + digitValue) % divisor;
-        // Use the GetDigitAtPosition() method to get the digit value using the integral and fractional parts, and the net exponent.
+        // Use the GetDigitAtPosition() method to get the digit value using the integral and fractional parts.
         // Return remainder == 0.
-        // By using a ulong for the divisor, we support ~19 digits of precision in the divisor
         System.Numerics.BigInteger remainder = 0;
 
-        int maxRealSignificandIndex = integral.Length + fractional.Length;
+        int significandLength = integral.Length + fractional.Length;
 
-        for (int i = 0; i < maxRealSignificandIndex; ++i)
+        for (int i = 0; i < significandLength; ++i)
         {
             remainder = (remainder * 10 + GetValueAtPosition(integral, fractional, i)) % divisor;
         }
 
-        // Now, we need to work on the remaining exponent that is the right-padded zeros
-        // We need to do this in chunks, as 10^exponent may be larger than ulong.MaxValue
-        int remainingExponent = maxSignificandIndex - maxRealSignificandIndex;
-        if (remainingExponent > 0)
+        // Now, we need to work on the right-padded zeros implied by the net exponent
+        // We do this in chunks, to keep the intermediate values small
+        if (trailingZeros > 0)
         {
-            int count = Math.DivRem(remainingExponent, MaxExponent, out int lastExponent);
+            int count = Math.DivRem(trailingZeros, MaxExponent, out int lastExponent);
             for (int i = 0; i < count; ++i)
             {
                 remainder = (remainder * (MaxTenPowExponent % divisor)) % divisor;
