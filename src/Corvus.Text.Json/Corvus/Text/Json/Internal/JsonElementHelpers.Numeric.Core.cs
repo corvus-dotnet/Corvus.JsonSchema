@@ -339,25 +339,17 @@ public static partial class JsonElementHelpers
             return (leftEffectiveLength > rightEffectiveLength ? 1 : -1) * signMultiplier;
         }
 
-        // Step 3: Compare digits, accounting for exponent difference
-        int leftLeadingZeros = leftExponent < 0 ? Math.Max(0, -(leftTotalLength + leftExponent)) : 0;
-        int rightLeadingZeros = rightExponent < 0 ? Math.Max(0, -(rightTotalLength + rightExponent)) : 0;
-
+        // Step 3: Compare digits.
+        // The effective magnitudes are equal, so the two significands are aligned at their
+        // most significant digit: digit i of one has the same place value as digit i of the
+        // other, whatever zeros lie between the decimal point and the first digit (issue #1096).
+        // GetDigitAtPosition right-pads the shorter significand with zeros.
         int maxDigitLength = Math.Max(leftTotalLength, rightTotalLength);
-
-        // Equal effective lengths imply equal leading zeros:
-        // leadingZeros = Max(0, -effectiveLength), and both effective lengths are equal at this point.
-        Debug.Assert(leftLeadingZeros == rightLeadingZeros, "Equal effective lengths imply equal leading zeros.");
-
-        // Subtract the common leading zeros to skip comparing positions where both return '0'.
-        maxDigitLength -= leftLeadingZeros;
-        leftLeadingZeros = 0;
-        rightLeadingZeros = 0;
 
         for (int i = 0; i < maxDigitLength; i++)
         {
-            byte leftDigit = GetDigitAtPosition(leftIntegral, leftFractional, i - leftLeadingZeros);
-            byte rightDigit = GetDigitAtPosition(rightIntegral, rightFractional, i - rightLeadingZeros);
+            byte leftDigit = GetDigitAtPosition(leftIntegral, leftFractional, i);
+            byte rightDigit = GetDigitAtPosition(rightIntegral, rightFractional, i);
 
             if (leftDigit != rightDigit)
             {

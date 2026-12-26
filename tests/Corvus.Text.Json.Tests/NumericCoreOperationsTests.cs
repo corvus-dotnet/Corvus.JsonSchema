@@ -233,6 +233,15 @@ public class NumericCoreOperationsTests
     [DataRow(false, "", "5", -1, false, "", "", 0, 1)]         // 0.5 > 0 (>= 0.1, regression guard)
     [DataRow(false, "1", "", -1, false, "", "", 0, 1)]         // 0.1 > 0 (boundary, regression guard)
     [DataRow(false, "", "", 0, false, "", "5", -1, -1)]        // 0 < 0.5 (regression guard)
+    [DataRow(false, "", "1", -2, false, "", "11", -3, -1)]     // 0.01 < 0.011 (issue #1096)
+    [DataRow(false, "", "11", -3, false, "", "1", -2, 1)]      // 0.011 > 0.01
+    [DataRow(false, "", "1", -2, false, "", "2", -2, -1)]      // 0.01 < 0.02
+    [DataRow(false, "", "9", -2, false, "", "1", -2, 1)]       // 0.09 > 0.01
+    [DataRow(false, "", "1", -2, false, "", "1", -2, 0)]       // 0.01 == 0.01
+    [DataRow(true, "", "1", -2, true, "", "2", -2, 1)]         // -0.01 > -0.02
+    [DataRow(false, "", "123", -5, false, "", "124", -5, -1)]  // 0.00123 < 0.00124
+    [DataRow(false, "", "123", -5, false, "", "1231", -6, -1)] // 0.00123 < 0.001231
+    [DataRow(false, "1", "", -50, false, "2", "", -50, -1)]    // 1e-50 < 2e-50
     public void CompareNormalizedJsonNumbers(
         bool leftNeg, string leftIntg, string leftFrac, int leftExp,
         bool rightNeg, string rightIntg, string rightFrac, int rightExp,
@@ -361,6 +370,84 @@ public class NumericCoreOperationsTests
 
         bool result = JsonElementHelpers.IsMultipleOf(
             integral, fractional, exponent, divisor, divisorExponent);
+
+        Assert.AreEqual(expected, result);
+    }
+
+    [TestMethod]
+    [DataRow("0.5", "25", -2, true)]                                   // 0.5 is a multiple of 0.25 (issue #1095)
+    [DataRow("0.6", "25", -2, false)]                                  // 0.6 is not a multiple of 0.25
+    [DataRow("5", "25", -1, true)]                                     // 5 is a multiple of 2.5
+    [DataRow("6", "25", -1, false)]                                    // 6 is not a multiple of 2.5
+    [DataRow("50", "25", 0, true)]                                     // normalized to 5e1
+    [DataRow("60", "25", 0, false)]
+    [DataRow("1.5e2", "25", 0, true)]                                  // 150
+    [DataRow("1.6e2", "25", 0, false)]                                 // 160
+    [DataRow("7e40", "7", 0, true)]                                    // more than two chunks of trailing zeros
+    [DataRow("7e40", "49", 0, false)]
+    [DataRow("49e40", "49", 0, true)]
+    [DataRow("1e18", "524288", 0, false)]                              // 10^18 is not a multiple of 2^19
+    [DataRow("1e19", "524288", 0, true)]                               // 10^19 is a multiple of 2^19
+    [DataRow("1e36", "137438953472", 0, false)]                        // 10^36 is not a multiple of 2^37
+    [DataRow("1e37", "137438953472", 0, true)]                         // 10^37 is a multiple of 2^37
+    [DataRow("30000000021e5", "10000000007", 0, true)]                 // a divisor wider than 32 bits
+    [DataRow("30000000022e5", "10000000007", 0, false)]
+    [DataRow("20000000000000000010", "10000000000000000005", 0, true)] // a divisor close to ulong.MaxValue
+    [DataRow("20000000000000000011", "10000000000000000005", 0, false)]
+    [DataRow("30000000000000000015e25", "10000000000000000005", 0, true)]
+    [DataRow("30000000000000000016e25", "10000000000000000005", 0, false)]
+    public void IsMultipleOf_UlongDivisor_TrailingZerosAndWideDivisors(string number, string divisor, int divisorExponent, bool expected)
+    {
+        byte[] utf8 = Encoding.UTF8.GetBytes(number);
+        JsonElementHelpers.ParseNumber(
+            utf8,
+            out bool isNegative,
+            out ReadOnlySpan<byte> integral,
+            out ReadOnlySpan<byte> fractional,
+            out int exponent);
+
+        bool result = JsonElementHelpers.IsMultipleOf(
+            integral, fractional, exponent, ulong.Parse(divisor, System.Globalization.CultureInfo.InvariantCulture), divisorExponent);
+
+        Assert.AreEqual(expected, result);
+    }
+
+    [TestMethod]
+    [DataRow("0.5", "25", -2, true)]                                   // 0.5 is a multiple of 0.25 (issue #1095)
+    [DataRow("0.6", "25", -2, false)]                                  // 0.6 is not a multiple of 0.25
+    [DataRow("5", "25", -1, true)]                                     // 5 is a multiple of 2.5
+    [DataRow("6", "25", -1, false)]                                    // 6 is not a multiple of 2.5
+    [DataRow("50", "25", 0, true)]                                     // normalized to 5e1
+    [DataRow("60", "25", 0, false)]
+    [DataRow("1.5e2", "25", 0, true)]                                  // 150
+    [DataRow("1.6e2", "25", 0, false)]                                 // 160
+    [DataRow("7e40", "7", 0, true)]                                    // more than two chunks of trailing zeros
+    [DataRow("7e40", "49", 0, false)]
+    [DataRow("49e40", "49", 0, true)]
+    [DataRow("1e18", "524288", 0, false)]                              // 10^18 is not a multiple of 2^19
+    [DataRow("1e19", "524288", 0, true)]                               // 10^19 is a multiple of 2^19
+    [DataRow("1e36", "137438953472", 0, false)]                        // 10^36 is not a multiple of 2^37
+    [DataRow("1e37", "137438953472", 0, true)]                         // 10^37 is a multiple of 2^37
+    [DataRow("30000000021e5", "10000000007", 0, true)]                 // a divisor wider than 32 bits
+    [DataRow("30000000022e5", "10000000007", 0, false)]
+    [DataRow("20000000000000000010", "10000000000000000005", 0, true)] // a divisor close to ulong.MaxValue
+    [DataRow("20000000000000000011", "10000000000000000005", 0, false)]
+    [DataRow("30000000000000000015e25", "10000000000000000005", 0, true)]
+    [DataRow("30000000000000000016e25", "10000000000000000005", 0, false)]
+    [DataRow("600000000000000000000000000014e3", "300000000000000000000000000007", 0, true)]  // a divisor beyond ulong
+    [DataRow("600000000000000000000000000015e3", "300000000000000000000000000007", 0, false)]
+    public void IsMultipleOf_BigIntegerDivisor_TrailingZerosAndWideDivisors(string number, string divisor, int divisorExponent, bool expected)
+    {
+        byte[] utf8 = Encoding.UTF8.GetBytes(number);
+        JsonElementHelpers.ParseNumber(
+            utf8,
+            out bool isNegative,
+            out ReadOnlySpan<byte> integral,
+            out ReadOnlySpan<byte> fractional,
+            out int exponent);
+
+        bool result = JsonElementHelpers.IsMultipleOf(
+            integral, fractional, exponent, System.Numerics.BigInteger.Parse(divisor, System.Globalization.CultureInfo.InvariantCulture), divisorExponent);
 
         Assert.AreEqual(expected, result);
     }

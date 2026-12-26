@@ -1,5 +1,16 @@
 # Version History
 
+## V5.8.18
+
+V5.8.18 fixes `multipleOf` for a multiple that ends in zeros or whose divisor has more decimal places than it, and for a divisor above 4,294,967,295, and fixes the comparison of two numbers below 0.1, which `minimum`, `maximum`, `exclusiveMinimum`, `exclusiveMaximum` and `const` rely on.
+
+### Bug fixes
+
+- **`multipleOf` accepts a multiple that needs trailing zeros to line up with the divisor.** A number is held as its digits without trailing zeros and an exponent, and the check counted one zero too few when it restored them. So `multipleOf: 0.25` rejected `0.5`, `multipleOf: 2.5` rejected `5`, and `multipleOf: 25` rejected `150` and `1.5e2`. It rejected `50` too when evaluating with a results collector, or when the schema also had a bound written with a decimal point such as `"minimum": 0.0`, though plain boolean evaluation accepted it. A divisor whose digits are 1, 2, 3, 4, 5, 6 or 8, such as `0.5` or `20`, was not affected. Generated V5 types, the standalone evaluator, `Corvus.Text.Json.Validator` and `JsonElementHelpers.IsMultipleOf` share the code and are fixed alike. See [#1095](https://github.com/corvus-dotnet/Corvus.JsonSchema/issues/1095).
+- **`multipleOf` is exact for a divisor above 4,294,967,295.** With a divisor of more than 32 bits the remainder arithmetic could overflow 64 bits, so `multipleOf: 10000000000000000005` rejected `20000000000000000010`, and a number that is not a multiple could be accepted. The arithmetic is now 128 bits wide for such a divisor on .NET, and arbitrary precision on .NET Framework and other netstandard targets.
+- **`multipleOf` is exact for a number with 18 or more trailing zeros.** Each run of 18 trailing zeros was applied as a factor of `1e19`. With the trailing-zero count corrected, `multipleOf: 524288` would have accepted `1e18`, which is not a multiple of 524288 (2 to the power 19).
+- **Two numbers below 0.1 are compared by all of their digits.** Where two numbers of the same sign and magnitude had zeros between the decimal point and the first digit, as many digits as there were such zeros were left out of the comparison, so `0.01` equalled `0.02` and `0.011`. `{"minimum": 0.011}` accepted `0.01`, `{"maximum": 0.01}` accepted `0.09`, `{"exclusiveMinimum": 0.01}` rejected `0.02`, `{"exclusiveMaximum": 0.011}` rejected `0.01`, and `{"const": 0.01}` accepted `0.02` in the runtime evaluator. `JsonElementHelpers.CompareNormalizedJsonNumbers`, the bounds of generated V5 types and the JsonLogic comparison operators share the code and are fixed alike. See [#1096](https://github.com/corvus-dotnet/Corvus.JsonSchema/issues/1096).
+
 ## V5.8.17
 
 V5.8.17 fixes the integer `-0`, which the V5 evaluator read as a number different from `0` in `uniqueItems`, in a `oneOf` or `anyOf` selected by an integer constant, and in an `if` on an integer constant or `enum` of a property.
