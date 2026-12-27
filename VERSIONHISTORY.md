@@ -1,5 +1,13 @@
 # Version History
 
+## V5.8.19
+
+V5.8.19 fixes `additionalProperties`, which the V5 evaluator did not apply, when evaluating without a results collector, to a property that the schema names in `required` or a dependency keyword but does not declare in `properties`.
+
+### Bug fixes
+
+- **`additionalProperties` applies to a property that is only named in `required` or a dependency.** The V5 evaluator keeps the names in `required`, the keys and listed names of `dependentRequired`, the keys of `dependentSchemas` and, in drafts 4 to 7, the keys and listed names of `dependencies` beside the declared properties, to note which are present. Without a results collector it then took such a name as declared, so `additionalProperties` was not applied to it unless `properties` declared it or a `patternProperties` pattern matched it. `{"required": ["a"], "additionalProperties": false}` accepted `{"a": 1}`, and `{"required": ["a"], "additionalProperties": {"type": "string"}}` did too. Evaluating with a results collector at any level gave the right answer. A schema in which the object keywords are evaluated together with those of an `allOf`, `anyOf`, `oneOf` or `if` beside them was not affected. `JsonSchemaEvaluator`, with code generation on or off, `Corvus.Text.Json.Validator`, the standalone evaluator and `EvaluateSchema()` on generated V5 types share the code and are fixed alike. The V4 engine was not affected. See [#1098](https://github.com/corvus-dotnet/Corvus.JsonSchema/issues/1098).
+
 ## V5.8.18
 
 V5.8.18 fixes `multipleOf` for a multiple that ends in zeros or whose divisor has more decimal places than it, and for a divisor above 4,294,967,295, and fixes the comparison of two numbers below 0.1, which `minimum`, `maximum`, `exclusiveMinimum`, `exclusiveMaximum` and `const` rely on.

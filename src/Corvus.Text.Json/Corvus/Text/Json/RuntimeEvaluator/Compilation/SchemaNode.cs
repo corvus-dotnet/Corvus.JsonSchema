@@ -2926,8 +2926,15 @@ internal sealed class PropertyEntry
 /// What the strict object loop does with one known property, as a value: the seen bit, a type mask to test in place,
 /// a string set or string const to test in place, or a child node to dispatch on (-1 for none).
 /// </summary>
-internal readonly struct StrictEntry(int seenBit, TypeMask mask, bool lexical, Utf8NameMap<object>? set, int child, bool nestedObject = false, byte[]? constBytes = null, int minLength = -1, int maxLength = -1, TypeMask lengthMask = TypeMask.None, ushort childDecided = 0, ushort childAccepts = 0)
+internal readonly struct StrictEntry(int seenBit, TypeMask mask, bool lexical, Utf8NameMap<object>? set, int child, bool nestedObject = false, byte[]? constBytes = null, int minLength = -1, int maxLength = -1, TypeMask lengthMask = TypeMask.None, ushort childDecided = 0, ushort childAccepts = 0, bool undeclared = false)
 {
+    /// <summary>
+    /// Whether the name is in the property map only so that it is seen (it is named by <c>required</c> or a
+    /// dependency) and <c>properties</c> does not declare it. The entry then tests nothing itself, and the value
+    /// takes what an unknown name takes: the pattern properties, and <c>additionalProperties</c> when none match.
+    /// </summary>
+    public readonly bool Undeclared = undeclared;
+
     /// <summary>
     /// For a <see cref="Child"/>, the token types whose result its type alone decides (no keyword applies to that
     /// kind of value): the loop decides those in place, by <see cref="ChildAccepts"/>, without entering the child.

@@ -1345,6 +1345,18 @@ internal static partial class Evaluator
     }
 
     /// <summary>
+    /// The value of a name that is in the property map only so that it is seen (it is named by <c>required</c> or a
+    /// dependency): <c>properties</c> does not declare it, so <c>additionalProperties</c> applies to it. Out of line,
+    /// for the reason <see cref="LengthLeafMatches{TAccess}"/> is.
+    /// </summary>
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static bool AdditionalMatches<TAccess>(SchemaNode node, JsonTokenType valueType, IJsonDocument doc, int valueIndex, ref EvaluationState state)
+        where TAccess : struct, IDocumentAccess
+    {
+        return !node.AdditionalRejects && ApplyEntry<TAccess>(in node.AdditionalEntry, valueType, doc, valueIndex, ref state);
+    }
+
+    /// <summary>
     /// A value against a string-length leaf entry: its type, then a string's length. Out of line: inlined, it grows the
     /// object loops past the size at which native AOT inlines the strict object plan into the evaluator's entry, which
     /// costs every document more than the call costs the length leaves.
@@ -2004,7 +2016,14 @@ internal static partial class Evaluator
                     }
                 }
             }
-            else if (entry.LengthBounded && !LengthLeafMatches<TAccess>(in entry, valueType, ref state, doc, valueIndex))
+            else if (entry.LengthBounded)
+            {
+                if (!LengthLeafMatches<TAccess>(in entry, valueType, ref state, doc, valueIndex))
+                {
+                    return false;
+                }
+            }
+            else if (entry.Undeclared && !AdditionalMatches<TAccess>(node, valueType, doc, valueIndex, ref state))
             {
                 return false;
             }
@@ -2209,7 +2228,9 @@ internal static partial class Evaluator
                 return false;
             }
 
-            matched = true;
+            // A name that is only tracked (required or a dependency) is not declared by properties, so it does
+            // not stop additionalProperties applying.
+            matched = !entry.Undeclared;
         }
 
         if (patternProperties is not null)
