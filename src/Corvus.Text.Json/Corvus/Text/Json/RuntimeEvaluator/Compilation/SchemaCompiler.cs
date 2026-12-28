@@ -628,7 +628,7 @@ internal sealed class SchemaCompiler
                     decided = DecidedTokens(nodes, nodes[child], out accepts);
                 }
 
-                strict[i] = new StrictEntry(e.SeenBit, e.InlineType, e.InlineLexical, e.InlineEnum, child, child >= 0 && IsNestedObject(nodes[child], nodes), e.InlineConst, -1, -1, TypeMask.None, decided, accepts);
+                strict[i] = new StrictEntry(e.SeenBit, e.InlineType, e.InlineLexical, e.InlineEnum, child, child >= 0 && IsNestedObject(nodes[child], nodes), e.InlineConst, -1, -1, TypeMask.None, decided, accepts, undeclared: !e.Schema.IsPresent);
             }
 
             node.StrictEntries = strict;

@@ -790,9 +790,16 @@ internal static class SchemaLowering
                 {
                     emitter.BeginCase(i);
                     LowerEntry(emitter, nodes, in entries[i], entries[i].SeenBit, read, requested, pending);
+
+                    // A name that is only tracked (required or a dependency) is not declared: it takes what an
+                    // unknown name takes.
                     if (common)
                     {
-                        emitter.SetMatched(true);
+                        emitter.SetMatched(!entries[i].Undeclared);
+                    }
+                    else if (entries[i].Undeclared && hasAdditional)
+                    {
+                        Additional();
                     }
 
                     emitter.EndCase();
@@ -1674,6 +1681,19 @@ internal static class SchemaLowering
         {
             emitter.BeginCase(i);
             LowerEntry(emitter, nodes, in entries[i], entries[i].SeenBit, node.RequiredMask, requested, pending);
+            if (entries[i].Undeclared)
+            {
+                // A name that is only tracked (required) is not declared: it takes the additional resolution.
+                if (node.AdditionalRejects)
+                {
+                    emitter.Fail();
+                }
+                else
+                {
+                    LowerEntry(emitter, nodes, in node.AdditionalEntry, -1, 0, requested, pending);
+                }
+            }
+
             emitter.EndCase();
         }
 
