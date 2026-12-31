@@ -319,6 +319,7 @@
     <Compile Include="Corvus\Text\Json\Internal\JsonElementHelpers.cs" />
     <Compile Include="Corvus\Text\Json\Internal\JsonElementHelpers.CreationAndConversion.cs" />
     <Compile Include="Corvus\Text\Json\Internal\JsonElementHelpers.Numeric.cs" />
+    <Compile Include="Corvus\Text\Json\Internal\JsonIntegerParser.cs" />
     <Compile Include="Corvus\Text\Json\Internal\JsonElementHelpers.Numeric.EnumSwitch.cs" />
     <Compile Include="Corvus\Text\Json\Internal\JsonElementHelpers.Reinterpret.cs" />
     <Compile Include="Corvus\Text\Json\Internal\JsonElementHelpers.Uri.cs" />

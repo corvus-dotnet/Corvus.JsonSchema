@@ -1487,15 +1487,7 @@ public sealed partial class JsonDocumentBuilder<T> : JsonDocument, IMutableJsonD
 
         ReadOnlySpan<byte> segment = GetRawSimpleValueUnsafe(index, false).Span;
 
-        if (Utf8Parser.TryParse(segment, out sbyte tmp, out int consumed) &&
-            consumed == segment.Length)
-        {
-            value = tmp;
-            return true;
-        }
-
-        value = 0;
-        return false;
+        return JsonIntegerParser.TryParse(segment, out value);
     }
 
     /// <inheritdoc />
@@ -1509,15 +1501,7 @@ public sealed partial class JsonDocumentBuilder<T> : JsonDocument, IMutableJsonD
 
         ReadOnlySpan<byte> segment = GetRawSimpleValueUnsafe(index, false).Span;
 
-        if (Utf8Parser.TryParse(segment, out byte tmp, out int consumed) &&
-            consumed == segment.Length)
-        {
-            value = tmp;
-            return true;
-        }
-
-        value = 0;
-        return false;
+        return JsonIntegerParser.TryParse(segment, out value);
     }
 
     /// <inheritdoc />
@@ -1531,15 +1515,7 @@ public sealed partial class JsonDocumentBuilder<T> : JsonDocument, IMutableJsonD
 
         ReadOnlySpan<byte> segment = GetRawSimpleValueUnsafe(index, false).Span;
 
-        if (Utf8Parser.TryParse(segment, out short tmp, out int consumed) &&
-            consumed == segment.Length)
-        {
-            value = tmp;
-            return true;
-        }
-
-        value = 0;
-        return false;
+        return JsonIntegerParser.TryParse(segment, out value);
     }
 
     /// <inheritdoc />
@@ -1553,15 +1529,7 @@ public sealed partial class JsonDocumentBuilder<T> : JsonDocument, IMutableJsonD
 
         ReadOnlySpan<byte> segment = GetRawSimpleValueUnsafe(index, false).Span;
 
-        if (Utf8Parser.TryParse(segment, out ushort tmp, out int consumed) &&
-            consumed == segment.Length)
-        {
-            value = tmp;
-            return true;
-        }
-
-        value = 0;
-        return false;
+        return JsonIntegerParser.TryParse(segment, out value);
     }
 
     /// <inheritdoc />
@@ -1575,15 +1543,7 @@ public sealed partial class JsonDocumentBuilder<T> : JsonDocument, IMutableJsonD
 
         ReadOnlySpan<byte> segment = GetRawSimpleValueUnsafe(index, false).Span;
 
-        if (Utf8Parser.TryParse(segment, out int tmp, out int consumed) &&
-            consumed == segment.Length)
-        {
-            value = tmp;
-            return true;
-        }
-
-        value = 0;
-        return false;
+        return JsonIntegerParser.TryParse(segment, out value);
     }
 
     /// <inheritdoc />
@@ -1597,15 +1557,7 @@ public sealed partial class JsonDocumentBuilder<T> : JsonDocument, IMutableJsonD
 
         ReadOnlySpan<byte> segment = GetRawSimpleValueUnsafe(index, false).Span;
 
-        if (Utf8Parser.TryParse(segment, out uint tmp, out int consumed) &&
-            consumed == segment.Length)
-        {
-            value = tmp;
-            return true;
-        }
-
-        value = 0;
-        return false;
+        return JsonIntegerParser.TryParse(segment, out value);
     }
 
     /// <inheritdoc />
@@ -1619,15 +1571,7 @@ public sealed partial class JsonDocumentBuilder<T> : JsonDocument, IMutableJsonD
 
         ReadOnlySpan<byte> segment = GetRawSimpleValueUnsafe(index, false).Span;
 
-        if (Utf8Parser.TryParse(segment, out long tmp, out int consumed) &&
-            consumed == segment.Length)
-        {
-            value = tmp;
-            return true;
-        }
-
-        value = 0;
-        return false;
+        return JsonIntegerParser.TryParse(segment, out value);
     }
 
     /// <inheritdoc />
@@ -1641,15 +1585,7 @@ public sealed partial class JsonDocumentBuilder<T> : JsonDocument, IMutableJsonD
 
         ReadOnlySpan<byte> segment = GetRawSimpleValueUnsafe(index, false).Span;
 
-        if (Utf8Parser.TryParse(segment, out ulong tmp, out int consumed) &&
-            consumed == segment.Length)
-        {
-            value = tmp;
-            return true;
-        }
-
-        value = 0;
-        return false;
+        return JsonIntegerParser.TryParse(segment, out value);
     }
 
     /// <inheritdoc />
@@ -1729,7 +1665,7 @@ public sealed partial class JsonDocumentBuilder<T> : JsonDocument, IMutableJsonD
 
         ReadOnlySpan<byte> segment = GetRawSimpleValueUnsafe(index, false).Span;
 
-        return BigInteger.TryParse(segment, out value);
+        return JsonIntegerParser.TryParse(segment, out value);
     }
 
     /// <inheritdoc />
@@ -1759,14 +1695,7 @@ public sealed partial class JsonDocumentBuilder<T> : JsonDocument, IMutableJsonD
 
         ReadOnlySpan<byte> segment = GetRawSimpleValueUnsafe(index, false).Span;
 
-        if (Int128.TryParse(segment, out Int128 tmp))
-        {
-            value = tmp;
-            return true;
-        }
-
-        value = default;
-        return false;
+        return JsonIntegerParser.TryParse(segment, out value);
     }
 
     /// <inheritdoc />
@@ -1780,14 +1709,7 @@ public sealed partial class JsonDocumentBuilder<T> : JsonDocument, IMutableJsonD
 
         ReadOnlySpan<byte> segment = GetRawSimpleValueUnsafe(index, false).Span;
 
-        if (UInt128.TryParse(segment, out UInt128 tmp))
-        {
-            value = tmp;
-            return true;
-        }
-
-        value = default;
-        return false;
+        return JsonIntegerParser.TryParse(segment, out value);
     }
 
     /// <inheritdoc />

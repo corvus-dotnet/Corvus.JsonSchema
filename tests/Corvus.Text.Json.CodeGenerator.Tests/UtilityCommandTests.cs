@@ -35,4 +35,18 @@ public class UtilityCommandTests
             string.IsNullOrWhiteSpace(result.StandardOutput),
             "Expected non-empty version output");
     }
+
+    /// <summary>
+    /// The description of the "linux" terminal does not give a width, and there is no terminal to ask when the output
+    /// is redirected.
+    /// </summary>
+    [TestMethod]
+    public async Task OutputIsWrittenWhenTheTerminalWidthIsNotKnown()
+    {
+        ProcessResult result = await CodeGeneratorRunner.RunAsync("version", terminal: "linux");
+        ProcessResult expected = await CodeGeneratorRunner.RunAsync("version", terminal: "dumb");
+
+        Assert.IsFalse(string.IsNullOrWhiteSpace(result.StandardOutput), "Expected non-empty version output");
+        Assert.AreEqual(expected.StandardOutput, result.StandardOutput);
+    }
 }

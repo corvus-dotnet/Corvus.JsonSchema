@@ -60,14 +60,13 @@ public class JsonElementCoreApiCoverageTests
     }
 
     /// <summary>
-    /// GetBigInteger throws FormatException when the JSON number uses scientific notation.
-    /// BigInteger.TryParse (default NumberStyles.Integer) rejects exponent notation.
+    /// GetBigInteger reads an integer that is written in scientific notation.
     /// </summary>
     [TestMethod]
-    public void GetBigInteger_OnScientificNotation_ThrowsFormatException()
+    public void GetBigInteger_OnScientificNotation_ReturnsValue()
     {
         using ParsedJsonDocument<JsonElement> doc = ParsedJsonDocument<JsonElement>.Parse("1e2");
-        Assert.ThrowsExactly<FormatException>(() => doc.RootElement.GetBigInteger());
+        Assert.AreEqual(new BigInteger(100), doc.RootElement.GetBigInteger());
     }
 
     #endregion

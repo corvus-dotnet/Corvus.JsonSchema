@@ -24,7 +24,7 @@ internal static class CodeGeneratorRunner
     /// <summary>
     /// Runs the code generator with the specified arguments and returns the result.
     /// </summary>
-    public static async Task<ProcessResult> RunAsync(string arguments, string workingDirectory = null, int timeoutSeconds = 120)
+    public static async Task<ProcessResult> RunAsync(string arguments, string workingDirectory = null, int timeoutSeconds = 120, string terminal = null)
     {
         string effectiveWorkingDirectory = workingDirectory ?? AppContext.BaseDirectory;
 
@@ -38,6 +38,11 @@ internal static class CodeGeneratorRunner
             UseShellExecute = false,
             CreateNoWindow = true,
         };
+
+        if (terminal is not null)
+        {
+            psi.Environment["TERM"] = terminal;
+        }
 
         using Process process = new() { StartInfo = psi };
 

@@ -47,10 +47,8 @@ public static partial class JsonElementHelpers
         1000000000000000UL,
         10000000000000000UL,
         100000000000000000UL,
+        1000000000000000000UL,
     ];
-
-    // 10^MaxExponent: the multiplier for one whole chunk of MaxExponent right-padded zeros.
-    private const ulong MaxTenPowExponent = 1_000_000_000_000_000_000UL;
 
     /// <summary>
     /// Compares two valid UTF-8 encoded JSON numbers for decimal equality.
@@ -211,7 +209,9 @@ public static partial class JsonElementHelpers
         // then divisor's exponent will be e.g. -2.
         // Basic algebra tells us that the number must be multiplied by the same factor of e.g. 100 to produce a correct result.
         // The net exponent for the number is therefore the exponent of the number minus the exponent of the divisor.
-        int netExponent = exponent - divisorExponent;
+        // The difference can be out of the range of an int, in which case the nearest int gives the same answer: a negative
+        // exponent is never a multiple, and adding a trailing zero to a multiple gives another.
+        int netExponent = ClampExponent((long)exponent - divisorExponent);
 
         // Step 3.
         // Determine if that significand has a fractional component. If so, return false as it cannot be an exact multiple of an integer
@@ -284,7 +284,9 @@ public static partial class JsonElementHelpers
         // then divisor's exponent will be e.g. -2.
         // Basic algebra tells us that the number must be multiplied by the same factor of e.g. 100 to produce a correct result.
         // The net exponent for the number is therefore the exponent of the number minus the exponent of the divisor.
-        int netExponent = exponent - divisorExponent;
+        // The difference can be out of the range of an int, in which case the nearest int gives the same answer: a negative
+        // exponent is never a multiple, and adding a trailing zero to a multiple gives another.
+        int netExponent = ClampExponent((long)exponent - divisorExponent);
 
         // Step 3.
         // Determine if that significand has a fractional component. If so, return false as it cannot be an exact multiple of an integer
@@ -367,10 +369,25 @@ public static partial class JsonElementHelpers
         return true;
     }
 
+    /// <summary>
+    /// Parses a JSON number to be formatted, which needs its exact exponent.
+    /// </summary>
+    /// <exception cref="FormatException">The number is not valid, or its exponent is out of the range of an <see cref="int"/>.</exception>
+    private static void ParseNumberToFormat(ReadOnlySpan<byte> span, out bool isNegative, out ReadOnlySpan<byte> integral, out ReadOnlySpan<byte> fractional, out int exponent)
+    {
+        if (!TryParseNumberWithFullExponent(span, out isNegative, out integral, out fractional, out long fullExponent)
+            || fullExponent != (int)fullExponent)
+        {
+            throw new FormatException();
+        }
+
+        exponent = (int)fullExponent;
+    }
+
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool TryFormatNumber(ReadOnlySpan<byte> span, Span<char> destination, out int charsWritten, ReadOnlySpan<char> format, IFormatProvider? provider)
     {
-        ParseNumber(span, out bool isNegative, out ReadOnlySpan<byte> integral, out ReadOnlySpan<byte> fractional, out int exponent);
+        ParseNumberToFormat(span, out bool isNegative, out ReadOnlySpan<byte> integral, out ReadOnlySpan<byte> fractional, out int exponent);
 
         return TryFormatNumber(span, destination, out charsWritten, format, provider, isNegative, integral, fractional, exponent);
     }
@@ -3625,24 +3642,45 @@ public static partial class JsonElementHelpers
         }
 
         // Now, we need to work on the right-padded zeros implied by the net exponent
-        // We need to do this in chunks, as 10^exponent may be larger than ulong.MaxValue
         if (trailingZeros > 0)
         {
-            int count = Math.DivRem(trailingZeros, MaxExponent, out int lastExponent);
-            for (int i = 0; i < count; ++i)
-            {
-                remainder = (remainder * (MaxTenPowExponent % divisor)) % divisor;
-            }
-
-            if (lastExponent > 0)
-            {
-                remainder = (remainder * (TenPowTable[lastExponent] % divisor)) % divisor;
-            }
+            remainder = (remainder * TenPowModulo(trailingZeros, divisor)) % divisor;
         }
 
         // Note that the remainder is not the *true* remainder - we have not corrected for any initial
         // exponent scaling; however, this is not necessary as we are only interested in the comparison with zero.
         return remainder == 0;
+    }
+
+    /// <summary>
+    /// Gets 10^<paramref name="exponent"/> % <paramref name="divisor"/>, for a divisor that fits in 32 bits.
+    /// </summary>
+    /// <remarks>
+    /// It is worked out by repeated squaring, so the time follows the number of bits in the exponent and not its value.
+    /// The exponent can come from an untrusted document, where a few characters can make it as large as an int can hold.
+    /// </remarks>
+    private static ulong TenPowModulo(int exponent, ulong divisor)
+    {
+        Debug.Assert(divisor <= uint.MaxValue, "The products below fit in a ulong only when the divisor fits in 32 bits.");
+
+        if (exponent <= MaxExponent)
+        {
+            return TenPowTable[exponent] % divisor;
+        }
+
+        ulong result = 1;
+        ulong power = 10 % divisor;
+        for (int remaining = exponent; remaining > 0; remaining >>= 1)
+        {
+            if ((remaining & 1) != 0)
+            {
+                result = (result * power) % divisor;
+            }
+
+            power = (power * power) % divisor;
+        }
+
+        return result;
     }
 
 #if NET
@@ -3661,19 +3699,36 @@ public static partial class JsonElementHelpers
 
         if (trailingZeros > 0)
         {
-            int count = Math.DivRem(trailingZeros, MaxExponent, out int lastExponent);
-            for (int i = 0; i < count; ++i)
-            {
-                remainder = (ulong)(((UInt128)remainder * (MaxTenPowExponent % divisor)) % divisor);
-            }
-
-            if (lastExponent > 0)
-            {
-                remainder = (ulong)(((UInt128)remainder * (TenPowTable[lastExponent] % divisor)) % divisor);
-            }
+            remainder = (ulong)(((UInt128)remainder * TenPowModuloWide(trailingZeros, divisor)) % divisor);
         }
 
         return remainder == 0;
+    }
+
+    /// <summary>
+    /// Gets 10^<paramref name="exponent"/> % <paramref name="divisor"/> as <see cref="TenPowModulo"/> does, for a
+    /// divisor of up to 64 bits.
+    /// </summary>
+    private static ulong TenPowModuloWide(int exponent, ulong divisor)
+    {
+        if (exponent <= MaxExponent)
+        {
+            return TenPowTable[exponent] % divisor;
+        }
+
+        ulong result = 1;
+        ulong power = 10 % divisor;
+        for (int remaining = exponent; remaining > 0; remaining >>= 1)
+        {
+            if ((remaining & 1) != 0)
+            {
+                result = (ulong)(((UInt128)result * power) % divisor);
+            }
+
+            power = (ulong)(((UInt128)power * power) % divisor);
+        }
+
+        return result;
     }
 #else
     private static bool GeneralPurposeIsMultipleOfWide(ReadOnlySpan<byte> integral, ReadOnlySpan<byte> fractional, int trailingZeros, ulong divisor)
@@ -3700,19 +3755,12 @@ public static partial class JsonElementHelpers
         }
 
         // Now, we need to work on the right-padded zeros implied by the net exponent
-        // We do this in chunks, to keep the intermediate values small
         if (trailingZeros > 0)
         {
-            int count = Math.DivRem(trailingZeros, MaxExponent, out int lastExponent);
-            for (int i = 0; i < count; ++i)
-            {
-                remainder = (remainder * (MaxTenPowExponent % divisor)) % divisor;
-            }
-
-            if (lastExponent > 0)
-            {
-                remainder = (remainder * (TenPowTable[lastExponent] % divisor)) % divisor;
-            }
+            System.Numerics.BigInteger power = trailingZeros <= MaxExponent
+                ? TenPowTable[trailingZeros]
+                : System.Numerics.BigInteger.ModPow(10, trailingZeros, divisor);
+            remainder = (remainder * power) % divisor;
         }
 
         // Note that the remainder is not the *true* remainder - we have not corrected for any initial
@@ -3730,7 +3778,7 @@ public static partial class JsonElementHelpers
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool TryFormatNumber(ReadOnlySpan<byte> span, Span<byte> destination, out int bytesWritten, ReadOnlySpan<char> format, IFormatProvider? provider)
     {
-        ParseNumber(span, out bool isNegative, out ReadOnlySpan<byte> integral, out ReadOnlySpan<byte> fractional, out int exponent);
+        ParseNumberToFormat(span, out bool isNegative, out ReadOnlySpan<byte> integral, out ReadOnlySpan<byte> fractional, out int exponent);
         return TryFormatNumber(span, destination, out bytesWritten, format, provider, isNegative, integral, fractional, exponent);
     }
 

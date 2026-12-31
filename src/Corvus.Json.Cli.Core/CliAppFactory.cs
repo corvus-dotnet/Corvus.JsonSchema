@@ -2,6 +2,7 @@
 // Copyright (c) Endjin Limited. All rights reserved.
 // </copyright>
 
+using Spectre.Console;
 using Spectre.Console.Cli;
 
 namespace Corvus.Text.Json.CodeGenerator;
@@ -11,6 +12,9 @@ namespace Corvus.Text.Json.CodeGenerator;
 /// </summary>
 public static class CliAppFactory
 {
+    // The width Spectre.Console itself falls back to.
+    private const int DefaultWidth = 80;
+
     /// <summary>
     /// Creates a <see cref="CommandApp"/> with all subcommands registered.
     /// </summary>
@@ -18,6 +22,13 @@ public static class CliAppFactory
     /// <returns>A configured <see cref="CommandApp"/>.</returns>
     public static CommandApp Create(string appName)
     {
+        // Where the output is redirected and the terminal's description gives no width, as for TERM=linux, the width
+        // is reported as -1, and nothing at all would be written.
+        if (AnsiConsole.Profile.Width <= 0)
+        {
+            AnsiConsole.Profile.Width = DefaultWidth;
+        }
+
         var app = new CommandApp();
         app.Configure(
             c =>

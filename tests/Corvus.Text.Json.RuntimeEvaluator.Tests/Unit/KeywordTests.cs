@@ -81,6 +81,41 @@ public class KeywordTests
         AssertEveryMode(schema, instance, expected);
     }
 
+    [TestMethod]
+    [DataRow("""{"type": "integer"}""", "1.5e-2147483648", false)]
+    [DataRow("""{"type": "integer"}""", "1.5e-2147483650", false)]
+    [DataRow("""{"type": "integer"}""", "1e-9999999999", false)]
+    [DataRow("""{"type": "integer"}""", "1.5e2147483648", true)]
+    [DataRow("""{"type": "integer"}""", "1e9999999999", true)]
+    [DataRow("""{"type": "integer"}""", "1e99999999999999999999999", true)]
+    [DataRow("""{"type": "integer"}""", "0e9999999999", true)]
+    [DataRow("""{"type": "integer"}""", "-0.0e-99999999999999999999999", true)]
+    [DataRow("""{"maximum": 100}""", "1e2147483647", false)]
+    [DataRow("""{"maximum": 100}""", "1.5e2147483647", false)]
+    [DataRow("""{"maximum": 100}""", "1e9999999999", false)]
+    [DataRow("""{"maximum": 100}""", "-1e9999999999", true)]
+    [DataRow("""{"maximum": 100}""", "0e9999999999", true)]
+    [DataRow("""{"minimum": 100}""", "1e2147483647", true)]
+    [DataRow("""{"minimum": 100}""", "1e9999999999", true)]
+    [DataRow("""{"minimum": 100}""", "-1e2147483647", false)]
+    [DataRow("""{"minimum": 0.5}""", "0.05e-2147483648", false)]
+    [DataRow("""{"exclusiveMinimum": 0}""", "1e-9999999999", true)]
+    [DataRow("""{"exclusiveMaximum": 1}""", "1e-9999999999", true)]
+    [DataRow("""{"multipleOf": 0.5}""", "1e2147483647", true)]
+    [DataRow("""{"multipleOf": 0.5}""", "1e9999999999", true)]
+    [DataRow("""{"multipleOf": 100}""", "1.5e-2147483648", false)]
+    [DataRow("""{"multipleOf": 100}""", "1e-2147483648", false)]
+    [DataRow("""{"const": 1}""", "1e9999999999", false)]
+    [DataRow("""{"const": 0}""", "0e9999999999", true)]
+    [DataRow("""{"enum": [1, 2]}""", "1e-9999999999", false)]
+    [DataRow("""{"uniqueItems": true}""", "[1, 1e9999999999]", true)]
+    [DataRow("""{"uniqueItems": true}""", "[0, 0e9999999999]", false)]
+    public void ExponentsBeyondTheRangeOfAnInt(string schema, string instance, bool expected)
+    {
+        // The exponent as written, or once it is adjusted for the digits, does not fit in an int.
+        AssertEveryMode(schema, instance, expected);
+    }
+
     private static void AssertEveryMode(string schema, string instance, bool expected)
     {
         foreach (JsonSchemaCodeGeneration generation in new[] { JsonSchemaCodeGeneration.Disabled, JsonSchemaCodeGeneration.Eager })
