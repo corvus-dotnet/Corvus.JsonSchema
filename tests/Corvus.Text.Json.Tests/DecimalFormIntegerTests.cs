@@ -118,17 +118,9 @@ public class DecimalFormIntegerTests
     }
 
     /// <summary>
-    /// Gets the text of <see cref="Numbers"/>, less those that schema evaluation does not read correctly: it holds the
-    /// exponent, less the number of fractional digits, in an <see cref="int"/>.
+    /// Gets the text of <see cref="Numbers"/>.
     /// </summary>
-    public static IEnumerable<object?[]> NumbersThatEvaluationReads
-        => Numbers
-            .Select(n => (string)n[0]!)
-            .Where(n => n.IndexOfAny(['e', 'E']) is int e
-                && (e < 0
-                    || (int.TryParse(n.Substring(e + 1), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int exponent)
-                        && exponent > int.MinValue + n.Length)))
-            .Select(n => new object?[] { n });
+    public static IEnumerable<object?[]> NumberTexts => Numbers.Select(n => new object?[] { n[0] });
 
     [TestMethod]
     [DynamicData(nameof(Numbers))]
@@ -160,7 +152,7 @@ public class DecimalFormIntegerTests
     /// The consistency the issue asks for: a generated integer type converts exactly the values it validates.
     /// </summary>
     [TestMethod]
-    [DynamicData(nameof(NumbersThatEvaluationReads))]
+    [DynamicData(nameof(NumberTexts))]
     public void GeneratedTypesConvertWhatTheyValidate(string json)
     {
         using var document = ParsedJsonDocument<FormatTypes>.Parse(
@@ -192,6 +184,24 @@ public class DecimalFormIntegerTests
         Assert.AreEqual(types.Int128.EvaluateSchema(), types.Int128.TryGetValue(out Int128 _), $"{json} as Int128");
         Assert.AreEqual(types.Uint128.EvaluateSchema(), types.Uint128.TryGetValue(out UInt128 _), $"{json} as UInt128");
 #endif
+    }
+
+    /// <summary>
+    /// An integer too large for the type is not valid for it, however large its exponent.
+    /// </summary>
+    [TestMethod]
+    [DataRow("1e2147483647")]
+    [DataRow("1.5e2147483647")]
+    [DataRow("-1e2147483647")]
+    [DataRow("1e9999999999")]
+    public void GeneratedTypesRefuseAHugeExponent(string json)
+    {
+        using var document = ParsedJsonDocument<FormatTypes>.Parse($$"""{"int32": {{json}}, "uint64": {{json}}, "double": {{json}}}""");
+        Assert.IsFalse(document.RootElement.Int32Value.EvaluateSchema());
+        Assert.IsFalse(document.RootElement.Int32Value.TryGetValue(out int _));
+        Assert.IsFalse(document.RootElement.Uint64.EvaluateSchema());
+        Assert.IsFalse(document.RootElement.Uint64.TryGetValue(out ulong _));
+        Assert.IsFalse(document.RootElement.DoubleValue.EvaluateSchema());
     }
 
     [TestMethod]

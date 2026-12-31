@@ -211,7 +211,9 @@ public static partial class JsonElementHelpers
         // then divisor's exponent will be e.g. -2.
         // Basic algebra tells us that the number must be multiplied by the same factor of e.g. 100 to produce a correct result.
         // The net exponent for the number is therefore the exponent of the number minus the exponent of the divisor.
-        int netExponent = exponent - divisorExponent;
+        // The difference can be out of the range of an int, in which case the nearest int gives the same answer: a negative
+        // exponent is never a multiple, and adding a trailing zero to a multiple gives another.
+        int netExponent = ClampExponent((long)exponent - divisorExponent);
 
         // Step 3.
         // Determine if that significand has a fractional component. If so, return false as it cannot be an exact multiple of an integer
@@ -284,7 +286,9 @@ public static partial class JsonElementHelpers
         // then divisor's exponent will be e.g. -2.
         // Basic algebra tells us that the number must be multiplied by the same factor of e.g. 100 to produce a correct result.
         // The net exponent for the number is therefore the exponent of the number minus the exponent of the divisor.
-        int netExponent = exponent - divisorExponent;
+        // The difference can be out of the range of an int, in which case the nearest int gives the same answer: a negative
+        // exponent is never a multiple, and adding a trailing zero to a multiple gives another.
+        int netExponent = ClampExponent((long)exponent - divisorExponent);
 
         // Step 3.
         // Determine if that significand has a fractional component. If so, return false as it cannot be an exact multiple of an integer
@@ -367,10 +371,25 @@ public static partial class JsonElementHelpers
         return true;
     }
 
+    /// <summary>
+    /// Parses a JSON number to be formatted, which needs its exact exponent.
+    /// </summary>
+    /// <exception cref="FormatException">The number is not valid, or its exponent is out of the range of an <see cref="int"/>.</exception>
+    private static void ParseNumberToFormat(ReadOnlySpan<byte> span, out bool isNegative, out ReadOnlySpan<byte> integral, out ReadOnlySpan<byte> fractional, out int exponent)
+    {
+        if (!TryParseNumberWithFullExponent(span, out isNegative, out integral, out fractional, out long fullExponent)
+            || fullExponent != (int)fullExponent)
+        {
+            throw new FormatException();
+        }
+
+        exponent = (int)fullExponent;
+    }
+
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool TryFormatNumber(ReadOnlySpan<byte> span, Span<char> destination, out int charsWritten, ReadOnlySpan<char> format, IFormatProvider? provider)
     {
-        ParseNumber(span, out bool isNegative, out ReadOnlySpan<byte> integral, out ReadOnlySpan<byte> fractional, out int exponent);
+        ParseNumberToFormat(span, out bool isNegative, out ReadOnlySpan<byte> integral, out ReadOnlySpan<byte> fractional, out int exponent);
 
         return TryFormatNumber(span, destination, out charsWritten, format, provider, isNegative, integral, fractional, exponent);
     }
@@ -3730,7 +3749,7 @@ public static partial class JsonElementHelpers
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static bool TryFormatNumber(ReadOnlySpan<byte> span, Span<byte> destination, out int bytesWritten, ReadOnlySpan<char> format, IFormatProvider? provider)
     {
-        ParseNumber(span, out bool isNegative, out ReadOnlySpan<byte> integral, out ReadOnlySpan<byte> fractional, out int exponent);
+        ParseNumberToFormat(span, out bool isNegative, out ReadOnlySpan<byte> integral, out ReadOnlySpan<byte> fractional, out int exponent);
         return TryFormatNumber(span, destination, out bytesWritten, format, provider, isNegative, integral, fractional, exponent);
     }
 

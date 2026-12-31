@@ -41,6 +41,10 @@ public static partial class JsonElementHelpers
     /// represents the significand of the number without leading or trailing zeros.
     /// Two such normal-form numbers are treated as equal if and only if they have
     /// equal signs, significands, and exponents.
+    /// An exponent that is out of the range of an <see cref="int"/>, as written or once it is adjusted for the
+    /// digits, is given as the nearest <see cref="int"/>. The number still orders correctly against, and has the
+    /// right divisibility for, any number whose exponent is in range. Two that are both out of range, at the same
+    /// end, are told apart only by their signs and significands.
     /// </remarks>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void ParseNumber(
@@ -72,6 +76,10 @@ public static partial class JsonElementHelpers
     /// represents the significand of the number without leading or trailing zeros.
     /// Two such normal-form numbers are treated as equal if and only if they have
     /// equal signs, significands, and exponents.
+    /// An exponent that is out of the range of an <see cref="int"/>, as written or once it is adjusted for the
+    /// digits, is given as the nearest <see cref="int"/>. The number still orders correctly against, and has the
+    /// right divisibility for, any number whose exponent is in range. Two that are both out of range, at the same
+    /// end, are told apart only by their signs and significands.
     /// </remarks>
     public static bool TryParseNumber(
        ReadOnlySpan<byte> span,
@@ -79,6 +87,31 @@ public static partial class JsonElementHelpers
        out ReadOnlySpan<byte> integral,
        out ReadOnlySpan<byte> fractional,
        out int exponent)
+    {
+        bool result = TryParseNumberWithFullExponent(span, out isNegative, out integral, out fractional, out long fullExponent);
+        exponent = ClampExponent(fullExponent);
+        return result;
+    }
+
+    /// <summary>
+    /// Limits an exponent to the range of an <see cref="int"/>.
+    /// </summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static int ClampExponent(long exponent)
+    {
+        return (int)Math.Max(int.MinValue, Math.Min(int.MaxValue, exponent));
+    }
+
+    /// <summary>
+    /// Parses a JSON number as <see cref="TryParseNumber"/> does, without limiting its exponent to the range of
+    /// an <see cref="int"/>.
+    /// </summary>
+    private static bool TryParseNumberWithFullExponent(
+       ReadOnlySpan<byte> span,
+       out bool isNegative,
+       out ReadOnlySpan<byte> integral,
+       out ReadOnlySpan<byte> fractional,
+       out long exponent)
     {
         // Parses a JSON number into its integral, fractional, and exponent parts.
         // The returned components use a normal-form decimal representation:
@@ -90,7 +123,7 @@ public static partial class JsonElementHelpers
         bool neg;
         ReadOnlySpan<byte> intg;
         ReadOnlySpan<byte> frac;
-        int exp;
+        long exp;
 
         if (span.Length <= 0)
         {
@@ -163,7 +196,7 @@ public static partial class JsonElementHelpers
         // - In the if branch: the second IndexOfAny searched only for 'e'/'E'.
         Debug.Assert(span[i] is (byte)'e' or (byte)'E');
 
-        if (!Utf8Parser.TryParse(span.Slice(i + 1), out exp, out _))
+        if (!TryParseExponent(span.Slice(i + 1), out exp))
         {
             isNegative = default;
             integral = default;
@@ -232,6 +265,26 @@ public static partial class JsonElementHelpers
         exponent = exp;
 
         return true;
+
+        static bool TryParseExponent(ReadOnlySpan<byte> span, out long value)
+        {
+            if (Utf8Parser.TryParse(span, out value, out _))
+            {
+                return true;
+            }
+
+            // Either there are no digits, or they do not fit in a long. For the latter, any value that is far out of
+            // the range of an int will do, so long as adjusting it by the length of the digits cannot overflow.
+            bool negative = !span.IsEmpty && span[0] == '-';
+            int first = negative || (!span.IsEmpty && span[0] == '+') ? 1 : 0;
+            if (first >= span.Length || (uint)(span[first] - '0') > 9)
+            {
+                return false;
+            }
+
+            value = negative ? long.MinValue / 2 : long.MaxValue / 2;
+            return true;
+        }
 
         static int IndexOfLastLeadingZero(ReadOnlySpan<byte> span)
         {
@@ -331,8 +384,9 @@ public static partial class JsonElementHelpers
         int rightTotalLength = rightIntegral.Length + rightFractional.Length;
 
         // Step 2: Compare effective magnitudes of the numbers
-        int leftEffectiveLength = leftTotalLength + leftExponent;
-        int rightEffectiveLength = rightTotalLength + rightExponent;
+        // An exponent can be anywhere in the range of an int, so the sums need a long.
+        long leftEffectiveLength = (long)leftTotalLength + leftExponent;
+        long rightEffectiveLength = (long)rightTotalLength + rightExponent;
 
         if (leftEffectiveLength != rightEffectiveLength)
         {

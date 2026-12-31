@@ -70,6 +70,7 @@ public class NumericCoreOperationsTests
     [DataRow("1eabc")]    // exponent with non-numeric
     [DataRow("1.5e")]     // fractional with empty exponent
     [DataRow("1.5eX")]    // fractional with invalid exponent
+    [DataRow("1e-")]      // exponent with only a sign
     public void TryParseNumber_InvalidExponent_ReturnsFalse(string input)
     {
         byte[] utf8 = Encoding.UTF8.GetBytes(input);
@@ -139,6 +140,14 @@ public class NumericCoreOperationsTests
     [DataRow("1.5e3", false, "1", "5", 2)]      // scientific with fraction
     [DataRow("-1.5E-3", true, "1", "5", -4)]    // negative scientific with uppercase E
     [DataRow("0.0e10", false, "", "", 0)]       // zero with exponent is still zero
+    [DataRow("0e9999999999", false, "", "", 0)] // zero with any exponent is still zero
+    [DataRow("1.5e2147483648", false, "1", "5", int.MaxValue)]        // fits once adjusted for the digits
+    [DataRow("10e2147483647", false, "1", "", int.MaxValue)]          // does not fit once adjusted: saturates
+    [DataRow("1.5e-2147483648", false, "1", "5", int.MinValue)]       // likewise, below
+    [DataRow("1e9999999999", false, "1", "", int.MaxValue)]           // does not fit as written: saturates
+    [DataRow("-1e-9999999999", true, "1", "", int.MinValue)]          // likewise, below
+    [DataRow("1e99999999999999999999999", false, "1", "", int.MaxValue)]   // does not fit in a long either
+    [DataRow("1e-99999999999999999999999", false, "1", "", int.MinValue)]  // likewise, below
     public void TryParseNumber_Normalization(
         string input, bool expectedNeg, string expectedIntg, string expectedFrac, int expectedExp)
     {
@@ -155,6 +164,25 @@ public class NumericCoreOperationsTests
         Assert.AreEqual(expectedIntg, integral.IsEmpty ? string.Empty : JsonReaderHelper.TranscodeHelper(integral));
         Assert.AreEqual(expectedFrac, fractional.IsEmpty ? string.Empty : JsonReaderHelper.TranscodeHelper(fractional));
         Assert.AreEqual(expectedExp, exponent);
+    }
+
+    #endregion
+
+    #region Formatting with an exponent that does not fit
+
+    /// <summary>
+    /// Formatting works from the exact exponent, so it refuses one that would saturate.
+    /// </summary>
+    [TestMethod]
+    [DataRow("1e9999999999")]
+    [DataRow("1e-9999999999")]
+    [DataRow("10e2147483647")]
+    [DataRow("1.5e-2147483648")]
+    public void TryFormatNumber_ExponentThatDoesNotFit_ThrowsFormatException(string input)
+    {
+        byte[] utf8 = Encoding.UTF8.GetBytes(input);
+        Assert.ThrowsExactly<FormatException>(() => JsonElementHelpers.TryFormatNumber(utf8, new char[256], out _, "N2".AsSpan(), CultureInfo.InvariantCulture));
+        Assert.ThrowsExactly<FormatException>(() => JsonElementHelpers.TryFormatNumber(utf8, new byte[256], out _, "N2".AsSpan(), CultureInfo.InvariantCulture));
     }
 
     #endregion

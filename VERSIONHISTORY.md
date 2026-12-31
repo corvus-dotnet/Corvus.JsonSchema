@@ -2,12 +2,13 @@
 
 ## V5.8.20
 
-V5.8.20 reads an integer that is written with a fractional part or an exponent, such as `312.0` or `3e2`, as a .NET integer, so that a value that is valid for an integer type converts to it.
+V5.8.20 reads an integer that is written with a fractional part or an exponent, such as `312.0` or `3e2`, as a .NET integer, so that a value that is valid for an integer type converts to it. It also fixes the validation of a number whose exponent is close to, or beyond, the range of an `int`.
 
 ### Bug fixes
 
 - **An integer written as `312.0` or `3e2` converts to a .NET integer.** JSON Schema takes any number with a zero fractional part for an integer, so `EvaluateSchema()` accepted both for `{"type": "integer", "format": "int32"}`, but `TryGetValue(out int)` returned `false` and the conversion to `int` threw a `FormatException`. The integer was read with `Utf8Parser`, which stops at the first character that is not a digit. It is now read with a parser derived from that one, which goes on to read the fractional part and the exponent, exactly and without allocating. This applies to every integer type from `sbyte` to `UInt128`, and to `BigInteger`. A number that is not an integer, such as `312.5`, or is out of range, is refused as before. An integer with a fractional part or an exponent is not read as a `BigInteger` if it would have more than 10,000 digits. See [#1100](https://github.com/corvus-dotnet/Corvus.JsonSchema/issues/1100).
 - **`-0` converts to an unsigned integer.** It is the number 0, and was valid for `uint32` and the other unsigned formats, but did not convert.
+- **A number with a huge exponent is validated by its value.** The exponent of a number was held in an `int`, and overflowed when it was adjusted for the number's digits, compared, or set against the exponent of a `multipleOf` divisor. So `{"maximum": 100}` accepted `1e2147483647`, `{"type": "integer"}` accepted `1.5e-2147483648`, and `{"multipleOf": 0.5}` rejected `1e2147483647`. An exponent that did not fit in an `int` as written, as in `1e9999999999` or `0e9999999999`, threw a `FormatException` from the evaluation. Such an exponent is now taken as the nearest `int`, which gives the right answer for every numeric keyword unless the schema has a number with such an exponent too. Two numbers whose exponents are both beyond the range, at the same end, are compared by their signs and digits alone. Formatting such a number throws a `FormatException`, as before. Generated V5 types, the runtime and standalone evaluators and the JsonLogic comparison operators share the code and are fixed alike.
 
 ### Behaviour changes
 
