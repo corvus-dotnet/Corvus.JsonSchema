@@ -175,6 +175,12 @@ Precision limits only arise when you *materialise* a number into a fixed-precisi
 
 Use `BigNumber` when you need arithmetic or formatting beyond the range of `decimal`.
 
+## Reading integers
+
+JSON Schema defines an integer as any number with a zero fractional part, so `312.0` and `3e2` are valid for `"type": "integer"`. The integer accessors and conversions read them as 312 and 300. This applies to `TryGetValue(out int)` and the conversion operators of a generated type, and to `GetInt32()`, `TryGetInt32()` and their equivalents on `JsonElement`, for every integer type from `sbyte` to `UInt128` and for `BigInteger`. A number that is not an integer, or is out of range for the type, is refused.
+
+An integer that is written with a fractional part or an exponent is not read as a `BigInteger` if it would have more than 10,000 digits, because a few characters such as `1e999999999` could otherwise require any amount of memory. `Utf8JsonReader` reads only plain digits as an integer, as `System.Text.Json` does.
+
 ## Guidelines
 
 | Scenario | Recommended approach |

@@ -1,5 +1,18 @@
 # Version History
 
+## V5.8.20
+
+V5.8.20 reads an integer that is written with a fractional part or an exponent, such as `312.0` or `3e2`, as a .NET integer, so that a value that is valid for an integer type converts to it.
+
+### Bug fixes
+
+- **An integer written as `312.0` or `3e2` converts to a .NET integer.** JSON Schema takes any number with a zero fractional part for an integer, so `EvaluateSchema()` accepted both for `{"type": "integer", "format": "int32"}`, but `TryGetValue(out int)` returned `false` and the conversion to `int` threw a `FormatException`. The integer was read with `Utf8Parser`, which stops at the first character that is not a digit. It is now read with a parser derived from that one, which goes on to read the fractional part and the exponent, exactly and without allocating. This applies to every integer type from `sbyte` to `UInt128`, and to `BigInteger`. A number that is not an integer, such as `312.5`, or is out of range, is refused as before. An integer with a fractional part or an exponent is not read as a `BigInteger` if it would have more than 10,000 digits. See [#1100](https://github.com/corvus-dotnet/Corvus.JsonSchema/issues/1100).
+- **`-0` converts to an unsigned integer.** It is the number 0, and was valid for `uint32` and the other unsigned formats, but did not convert.
+
+### Behaviour changes
+
+- `JsonElement` and `JsonElement.Mutable` read integers with the same code, so `GetInt32()`, `TryGetInt32()` and the other integer accessors now accept these numbers too, where `System.Text.Json` refuses them. `Utf8JsonReader` is unchanged, and refuses them as `System.Text.Json` does.
+
 ## V5.8.19
 
 V5.8.19 fixes `additionalProperties`, which the V5 evaluator did not apply, when evaluating without a results collector, to a property that the schema names in `required` or a dependency keyword but does not declare in `properties`.

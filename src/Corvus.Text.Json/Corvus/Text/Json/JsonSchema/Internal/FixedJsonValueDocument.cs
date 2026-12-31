@@ -827,8 +827,7 @@ public sealed class FixedJsonValueDocument<T> : IJsonDocument, IWorkspaceManaged
         Debug.Assert(index == 0);
         if (_tokenType == JsonTokenType.Number)
         {
-            return Utf8Parser.TryParse(_rawValue.Span, out value, out int bytesConsumed) &&
-                   (uint)_rawValue.Length == (uint)bytesConsumed;
+            return JsonIntegerParser.TryParse(_rawValue.Span, out value);
         }
 
         value = default;
@@ -840,8 +839,7 @@ public sealed class FixedJsonValueDocument<T> : IJsonDocument, IWorkspaceManaged
         Debug.Assert(index == 0);
         if (_tokenType == JsonTokenType.Number)
         {
-            return Utf8Parser.TryParse(_rawValue.Span, out value, out int bytesConsumed) &&
-                   (uint)_rawValue.Length == (uint)bytesConsumed;
+            return JsonIntegerParser.TryParse(_rawValue.Span, out value);
         }
 
         value = default;
@@ -853,8 +851,7 @@ public sealed class FixedJsonValueDocument<T> : IJsonDocument, IWorkspaceManaged
         Debug.Assert(index == 0);
         if (_tokenType == JsonTokenType.Number)
         {
-            return Utf8Parser.TryParse(_rawValue.Span, out value, out int bytesConsumed) &&
-                   (uint)_rawValue.Length == (uint)bytesConsumed;
+            return JsonIntegerParser.TryParse(_rawValue.Span, out value);
         }
 
         value = default;
@@ -866,8 +863,7 @@ public sealed class FixedJsonValueDocument<T> : IJsonDocument, IWorkspaceManaged
         Debug.Assert(index == 0);
         if (_tokenType == JsonTokenType.Number)
         {
-            return Utf8Parser.TryParse(_rawValue.Span, out value, out int bytesConsumed) &&
-                   (uint)_rawValue.Length == (uint)bytesConsumed;
+            return JsonIntegerParser.TryParse(_rawValue.Span, out value);
         }
 
         value = default;
@@ -879,8 +875,7 @@ public sealed class FixedJsonValueDocument<T> : IJsonDocument, IWorkspaceManaged
         Debug.Assert(index == 0);
         if (_tokenType == JsonTokenType.Number)
         {
-            return Utf8Parser.TryParse(_rawValue.Span, out value, out int bytesConsumed) &&
-                   (uint)_rawValue.Length == (uint)bytesConsumed;
+            return JsonIntegerParser.TryParse(_rawValue.Span, out value);
         }
 
         value = default;
@@ -892,8 +887,7 @@ public sealed class FixedJsonValueDocument<T> : IJsonDocument, IWorkspaceManaged
         Debug.Assert(index == 0);
         if (_tokenType == JsonTokenType.Number)
         {
-            return Utf8Parser.TryParse(_rawValue.Span, out value, out int bytesConsumed) &&
-                   (uint)_rawValue.Length == (uint)bytesConsumed;
+            return JsonIntegerParser.TryParse(_rawValue.Span, out value);
         }
 
         value = default;
@@ -905,8 +899,7 @@ public sealed class FixedJsonValueDocument<T> : IJsonDocument, IWorkspaceManaged
         Debug.Assert(index == 0);
         if (_tokenType == JsonTokenType.Number)
         {
-            return Utf8Parser.TryParse(_rawValue.Span, out value, out int bytesConsumed) &&
-                   (uint)_rawValue.Length == (uint)bytesConsumed;
+            return JsonIntegerParser.TryParse(_rawValue.Span, out value);
         }
 
         value = default;
@@ -918,8 +911,7 @@ public sealed class FixedJsonValueDocument<T> : IJsonDocument, IWorkspaceManaged
         Debug.Assert(index == 0);
         if (_tokenType == JsonTokenType.Number)
         {
-            return Utf8Parser.TryParse(_rawValue.Span, out value, out int bytesConsumed) &&
-                   (uint)_rawValue.Length == (uint)bytesConsumed;
+            return JsonIntegerParser.TryParse(_rawValue.Span, out value);
         }
 
         value = default;
@@ -970,7 +962,7 @@ public sealed class FixedJsonValueDocument<T> : IJsonDocument, IWorkspaceManaged
         Debug.Assert(index == 0);
         if (_tokenType == JsonTokenType.Number)
         {
-            return BigInteger.TryParse(_rawValue.Span, out value);
+            return JsonIntegerParser.TryParse(_rawValue.Span, out value);
         }
 
         value = default;
@@ -1111,10 +1103,9 @@ public sealed class FixedJsonValueDocument<T> : IJsonDocument, IWorkspaceManaged
     bool IJsonDocument.TryGetValue(int index, out Int128 value)
     {
         Debug.Assert(index == 0);
-        if (_tokenType == JsonTokenType.Number && Int128.TryParse(_rawValue.Span, out Int128 tmp))
+        if (_tokenType == JsonTokenType.Number)
         {
-            value = tmp;
-            return true;
+            return JsonIntegerParser.TryParse(_rawValue.Span, out value);
         }
 
         value = default;
@@ -1124,10 +1115,9 @@ public sealed class FixedJsonValueDocument<T> : IJsonDocument, IWorkspaceManaged
     bool IJsonDocument.TryGetValue(int index, out UInt128 value)
     {
         Debug.Assert(index == 0);
-        if (_tokenType == JsonTokenType.Number && UInt128.TryParse(_rawValue.Span, out UInt128 tmp))
+        if (_tokenType == JsonTokenType.Number)
         {
-            value = tmp;
-            return true;
+            return JsonIntegerParser.TryParse(_rawValue.Span, out value);
         }
 
         value = default;

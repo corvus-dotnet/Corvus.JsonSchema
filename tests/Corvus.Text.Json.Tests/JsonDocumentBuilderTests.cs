@@ -1594,7 +1594,7 @@ public class JsonDocumentBuilderTests
     {
         get
         {
-            yield return new object[] { "1e+1", 10.0, 10.0f, 10m };
+            yield return new object[] { "1.5e-0", 1.5, 1.5f, 1.5m };
             yield return new object[] { "1.1e-0", 1.1, 1.1f, 1.1m };
             yield return new object[] { "3.14159", 3.14159, 3.14159f, 3.14159m };
             yield return new object[] { "1e-10", 1e-10, 1e-10f, 1e-10m };

@@ -2269,7 +2269,7 @@ public class ParsedJsonDocumentTests
     {
         get
         {
-            yield return new object[] { "1e+1", 10.0, 10.0f, 10m, new BigNumber(1, 1) };
+            yield return new object[] { "1.5e-0", 1.5, 1.5f, 1.5m, new BigNumber(15, -1) };
             yield return new object[] { "1.1e-0", 1.1, 1.1f, 1.1m, new BigNumber(11, -1) };
             yield return new object[] { "3.14159", 3.14159, 3.14159f, 3.14159m, new BigNumber(314159, -5) };
             yield return new object[] { "1e-10", 1e-10, 1e-10f, 1e-10m, new BigNumber(1, -10) };

@@ -470,12 +470,12 @@ public class JsonElementGetMethodEdgeCaseTests
     [DataRow("0.0")]
     [DataRow("0.00")]
     [DataRow("0e0")]
-    public void GetInt32_InvalidZeroVariants_FormatException(string json)
+    public void GetInt32_ZeroWithFractionOrExponent_ReturnsZero(string json)
     {
         var element = JsonElement.ParseValue(json);
 
         Assert.AreEqual(JsonValueKind.Number, element.ValueKind);
-        Assert.ThrowsExactly<FormatException>(() => element.GetInt32());
+        Assert.AreEqual(0, element.GetInt32());
     }
 
     #endregion
