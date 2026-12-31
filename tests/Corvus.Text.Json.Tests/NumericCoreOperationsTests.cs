@@ -3,6 +3,7 @@
 // </copyright>
 
 using System.Globalization;
+using System.Numerics;
 using System.Text;
 using Corvus.Text.Json.Internal;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -520,6 +521,90 @@ public class NumericCoreOperationsTests
             integral, fractional, exponent, divisor, 0);
 
         Assert.AreEqual(expected, result);
+    }
+
+    #endregion
+
+    #region IsMultipleOf - large exponents
+
+    private static readonly int[] LargeExponents = [0, 1, 2, 17, 18, 19, 20, 35, 36, 37, 63, 64, 65, 1000, 65535, 1_000_003, 1 << 30, int.MaxValue - 1, int.MaxValue];
+
+    /// <summary>
+    /// The answer is that of <see cref="BigInteger.ModPow"/>, for divisors either side of each width of arithmetic, and
+    /// for those that have a method of their own.
+    /// </summary>
+    [TestMethod]
+    [DataRow("1")]
+    [DataRow("2")]
+    [DataRow("3")]
+    [DataRow("4")]
+    [DataRow("5")]
+    [DataRow("6")]
+    [DataRow("7")]
+    [DataRow("8")]
+    [DataRow("9")]
+    [DataRow("10")]
+    [DataRow("12")]
+    [DataRow("16")]
+    [DataRow("97")]
+    [DataRow("625")]
+    [DataRow("524288")]
+    [DataRow("2147483648")]
+    [DataRow("4294967291")]
+    [DataRow("4294967295")]
+    [DataRow("4294967296")]
+    [DataRow("4294967297")]
+    [DataRow("7450580596923828125")]
+    [DataRow("9223372036854775808")]
+    [DataRow("10000000000000000005")]
+    [DataRow("18446744073709551615")]
+    [DataRow("18446744073709551616")]
+    [DataRow("340282366920938463463374607431768211457")]
+    public void IsMultipleOf_LargeExponents(string divisorText)
+    {
+        BigInteger divisor = BigInteger.Parse(divisorText, CultureInfo.InvariantCulture);
+        string[] significands = ["1", "3", "15", "123", "99999", "1234567890123", divisorText, (divisor * 3).ToString(CultureInfo.InvariantCulture), (divisor + 1).ToString(CultureInfo.InvariantCulture)];
+
+        foreach (string significand in significands)
+        {
+            // The digits are normalized, and their trailing zeros are added to the exponent, which must stay in range.
+            string digits = significand.TrimEnd('0');
+            foreach (int exponent in LargeExponents)
+            {
+                string number = $"{digits}e{exponent.ToString(CultureInfo.InvariantCulture)}";
+                bool expected = (BigInteger.Parse(digits, CultureInfo.InvariantCulture) * BigInteger.ModPow(10, exponent, divisor) % divisor).IsZero;
+
+                JsonElementHelpers.ParseNumber(Encoding.UTF8.GetBytes(number), out _, out ReadOnlySpan<byte> integral, out ReadOnlySpan<byte> fractional, out int parsedExponent);
+
+                Assert.AreEqual(expected, JsonElementHelpers.IsMultipleOf(integral, fractional, parsedExponent, divisor, 0), $"{number} of {divisorText} (BigInteger)");
+                if (divisor <= ulong.MaxValue)
+                {
+                    Assert.AreEqual(expected, JsonElementHelpers.IsMultipleOf(integral, fractional, parsedExponent, (ulong)divisor, 0), $"{number} of {divisorText} (ulong)");
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// A few characters of a document cannot make the check take long: these took more than half a second each when
+    /// the time was in proportion to the exponent.
+    /// </summary>
+    [TestMethod]
+    [Timeout(20_000)]
+    [DataRow("7")]
+    [DataRow("4294967311")]
+    [DataRow("18446744073709551629")]
+    public void IsMultipleOf_TimeDoesNotFollowTheExponent(string divisorText)
+    {
+        BigInteger divisor = BigInteger.Parse(divisorText, CultureInfo.InvariantCulture);
+        JsonElementHelpers.ParseNumber("1e2147483647"u8, out _, out ReadOnlySpan<byte> integral, out ReadOnlySpan<byte> fractional, out int exponent);
+        for (int i = 0; i < 1000; i++)
+        {
+            bool result = divisor <= ulong.MaxValue
+                ? JsonElementHelpers.IsMultipleOf(integral, fractional, exponent, (ulong)divisor, 0)
+                : JsonElementHelpers.IsMultipleOf(integral, fractional, exponent, divisor, 0);
+            Assert.IsFalse(result);
+        }
     }
 
     #endregion
